@@ -1,0 +1,5 @@
+hapi:
+    fhir:
+        version: R4
+        server:
+            path: /fhir/*
