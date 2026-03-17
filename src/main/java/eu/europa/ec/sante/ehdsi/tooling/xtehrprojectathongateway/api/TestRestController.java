@@ -6,8 +6,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 public class TestRestController {
 
-    @GetMapping("/")
-    public String home() {
-        return "Spring is here!";
+    @GetMapping("/ping")
+    public String ping() {
+        return "pong";
     }
 }

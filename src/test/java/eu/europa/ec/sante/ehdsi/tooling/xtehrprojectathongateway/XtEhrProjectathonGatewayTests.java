@@ -18,8 +18,8 @@ class XtEhrProjectathonGatewayTests {
 	private TestRestTemplate restTemplate;
 
 	@Test
-	void homeResponse() {
-		String body = this.restTemplate.getForObject("/", String.class);
-		assertEquals("Spring is here!", body);
+	void pingResponse() {
+		String body = this.restTemplate.getForObject("/ping", String.class);
+		assertEquals("pong", body);
 	}
 }
