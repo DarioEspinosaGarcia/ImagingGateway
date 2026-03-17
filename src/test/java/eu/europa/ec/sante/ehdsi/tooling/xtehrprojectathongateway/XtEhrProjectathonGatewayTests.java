@@ -10,16 +10,22 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 @SpringBootTest(webEnvironment = WebEnvironment.RANDOM_PORT)
 class XtEhrProjectathonGatewayTests {
 
-	@Test
-	void contextLoads() {
-	}
+    @Test
+    void contextLoads() {
+    }
 
-	@Autowired
-	private TestRestTemplate restTemplate;
+    @Autowired
+    private TestRestTemplate restTemplate;
 
-	@Test
-	void pingResponse() {
-		String body = this.restTemplate.getForObject("/ping", String.class);
-		assertEquals("pong", body);
-	}
+    @Test
+    void pingResponse() {
+        String body = this.restTemplate.getForObject("/ping", String.class);
+        assertEquals("pong", body);
+    }
+
+    @Test
+    void testWadoResponse() {
+        String body = this.restTemplate.getForObject("/wado/ping", String.class);
+        assertEquals("wado-pong", body);
+    }
 }
