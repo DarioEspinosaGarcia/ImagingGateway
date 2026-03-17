@@ -25,7 +25,13 @@ class XtEhrProjectathonGatewayTests {
 
     @Test
     void testWadoResponse() {
-        String body = this.restTemplate.getForObject("/wado/ping", String.class);
-        assertEquals("wado-pong", body);
+        String body = this.restTemplate.getForObject("/wado/homeCommunityId/1.2.3/retrieveLocationUid/1.2.840.9.10.11.12/study/1.2.840.113619.2.207.28521.42888.1640475282.450", String.class);
+        assertEquals("[NCP INITIATING GATEWAY] Received dispatch: homeCommunityId [1.2.3], retrieveLocationUid [1.2.840.9.10.11.12], study [1.2.840.113619.2.207.28521.42888.1640475282.450]", body);
     }
+
+//    @Test
+//    void testFHIRResponse() {
+//        String body = this.restTemplate.getForObject("/fhir", String.class);
+//        assertEquals("wado-pong", body);
+//    }
 }
