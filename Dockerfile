@@ -1,15 +1,17 @@
-FROM maven:3-jdk-8-alpine as builder
+FROM maven:3.9-eclipse-temurin-21-alpine AS builder
 
 WORKDIR /usr/src/app
 
-COPY . /usr/src/app
-RUN mvn package
+COPY pom.xml .
+RUN mvn dependency:go-offline
 
-FROM openjdk:8-jre-alpine
+COPY src ./src
+RUN mvn package -DskipTests
 
-COPY --from=builder /usr/src/app/target/*.jar /app.jar
+FROM eclipse-temurin:21-jre-alpine
+
+COPY --from=builder /usr/src/app/target/*.jar /xt-ehr-projectathon-gateway.jar
 
 EXPOSE 8080
 
-ENTRYPOINT ["java"]
-CMD ["-jar", "/app.jar"]
+ENTRYPOINT ["java", "-jar", "/xt-ehr-projectathon-gateway.jar"]

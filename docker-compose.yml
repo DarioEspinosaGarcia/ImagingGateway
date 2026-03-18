@@ -1,0 +1,29 @@
+services:
+  xt-ehr-projectathon-initiating-gateway:
+    build: .
+    container_name: initiating-gateway
+    ports:
+      - "8081:8080"
+    environment:
+      JAVA_TOOL_OPTIONS: >-
+        -Dgateway.mode=initiating
+        -Xmx512m
+    networks:
+      - xt-ehr-projection-gateway-network
+
+  xt-ehr-projectathon-responding-gateway:
+    build: .
+    container_name: responding-gateway
+    ports:
+      - "8082:8080"
+    environment:
+      JAVA_TOOL_OPTIONS: >-
+        -Dgateway.mode=responding
+        -Dgateway.addressing_mode=RETRIEVE_LOCATION_URL
+        -Xmx512m
+    networks:
+      - xt-ehr-projection-gateway-network
+
+networks:
+  xt-ehr-projection-gateway-network:
+    driver: bridge
