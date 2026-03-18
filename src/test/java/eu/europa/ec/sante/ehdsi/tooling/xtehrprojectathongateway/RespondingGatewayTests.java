@@ -12,7 +12,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
         webEnvironment = WebEnvironment.RANDOM_PORT,
         properties = "gateway.mode=responding"
 )
-class ReceivingGatewayTests {
+class RespondingGatewayTests {
 
     @Autowired
     private TestRestTemplate restTemplate;
