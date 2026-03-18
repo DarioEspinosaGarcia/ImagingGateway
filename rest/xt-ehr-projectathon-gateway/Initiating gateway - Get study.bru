@@ -5,13 +5,23 @@ meta {
 }
 
 get {
-  url: https://localhost:8443/wado/homeCommunityId/1.2.3/RetrieveLocationUID/1.2.840.9.10.11.12/studies/1.2.840.113619.2.207.28521.42888.1640475282.450?RetrieveUrl=hostname/dicom-web-rs/
+  url: https://localhost:8443/wado/homeCommunityId/:homeCommunityId/RetrieveLocationUID/:retrieveLocationUid/studies/:studyUid?RetrieveUrl=hostname/dicom-web-rs/
   body: none
   auth: inherit
 }
 
 params:query {
   RetrieveUrl: hostname/dicom-web-rs/
+}
+
+params:path {
+  studyUid: 1.2.840.113619.2.207.28521.42888.1640475282.450
+  retrieveLocationUid: 1.2.840.9.10.11.12
+  homeCommunityId: 1.2.3
+}
+
+vars:pre-request {
+  homeCommunityId: ewrewrew
 }
 
 settings {
