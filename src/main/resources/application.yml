@@ -5,3 +5,6 @@ hapi:
 
         server:
             path: /fhir/*
+gateway:
+    mode: initiating
+    addressing_mode: RETRIEVE_LOCATION_URL
