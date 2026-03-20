@@ -1,5 +1,6 @@
 package eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.api;
 
+import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.UpstreamErrorException;
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.config.AddressingMode;
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.config.GatewayMode;
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.OutboundRequestBuilder;
@@ -23,6 +24,7 @@ import reactor.core.publisher.Mono;
 import reactor.core.scheduler.Schedulers;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 
 @RestController
@@ -54,7 +56,7 @@ public class WadoRestController {
             "/homeCommunityId/{homeCommunityId}/RetrieveLocationUID/{retrieveLocationUid}/studies/{studyUid}/series/{seriesUid}",
             "/homeCommunityId/{homeCommunityId}/RetrieveLocationUID/{retrieveLocationUid}/studies/{studyUid}/series/{seriesUid}/instances/{instanceUid}"
     })
-    public ResponseEntity<StreamingResponseBody> dispatch(
+    public ResponseEntity<?> dispatch(
             @PathVariable final String homeCommunityId,
             @PathVariable final Optional<String> retrieveLocationUid,
             @PathVariable final String studyUid,
@@ -81,56 +83,70 @@ public class WadoRestController {
 
         LOGGER.info("Outbound WADO request [{}]", outboundRequest);
 
-        final ClientResponse clientResponse = webClient
-                .method(outboundRequest.method())
-                .uri(outboundRequest.uri())
-                .headers(h -> h.addAll(outboundRequest.headers()))
-                .body(outboundRequest.bodyOrEmpty())
-                .exchangeToMono(response -> {
-                    LOGGER.debug("Outbound response: {}", response.statusCode().value());
-                    LOGGER.debug("Response headers: {}", response.headers().asHttpHeaders());
-                    LOGGER.debug("Content-Type: {}", response.headers().contentType().orElse(null));
-                    LOGGER.debug("Content-Length: {}", response.headers().contentLength().orElse(-1));
+        try {
+            final ClientResponse clientResponse = webClient
+                    .method(outboundRequest.method())
+                    .uri(outboundRequest.uri())
+                    .headers(h -> h.addAll(outboundRequest.headers()))
+                    .body(outboundRequest.bodyOrEmpty())
+                    .exchangeToMono(response -> {
+                        final HttpStatusCode responseStatus = response.statusCode();
 
-                    return Mono.just(response);
-                })
-                .block();
+                        if (responseStatus.isError()) {
+                            final HttpHeaders headersFromResponse = extractHeaders(response);
+                            return response.bodyToMono(byte[].class)
+                                    .defaultIfEmpty(new byte[0])
+                                    .flatMap(body -> Mono.error(new UpstreamErrorException(responseStatus, headersFromResponse, body)));
+                        }
 
-        if (clientResponse == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "No response from target");
+                        return Mono.just(response);
+                    })
+                    .block();
+
+            if (clientResponse == null) {
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "No response from target");
+            }
+
+            final HttpHeaders responseHeaders = extractHeaders(clientResponse);
+
+            final StreamingResponseBody stream = outputStream -> {
+                clientResponse.bodyToFlux(DataBuffer.class)
+                        .publishOn(Schedulers.boundedElastic())
+                        .doOnNext(dataBuffer -> {
+                            try {
+                                final byte[] bytes = new byte[dataBuffer.readableByteCount()];
+                                dataBuffer.read(bytes);
+                                outputStream.write(bytes);
+                                outputStream.flush();
+                            } catch (final IOException e) {
+                                throw new RuntimeException("Streaming write error", e);
+                            } finally {
+                                DataBufferUtils.release(dataBuffer);
+                            }
+                        })
+                        .doOnError(error -> LOGGER.error("Upstream streaming failed", error))
+                        .blockLast();
+            };
+
+            return new ResponseEntity<>(stream, responseHeaders, clientResponse.statusCode());
+
+        } catch (final UpstreamErrorException e) {
+            LOGGER.warn("Upstream returned error [{}]: {}", e.status(),
+                    new String(e.body(), StandardCharsets.UTF_8));
+
+            return ResponseEntity.status(e.status())
+                    .body(e.body());
         }
+    }
 
-        final HttpStatusCode status = clientResponse.statusCode();
-
-        final HttpHeaders responseHeaders = new HttpHeaders();
-        clientResponse.headers().asHttpHeaders().forEach((key, values) -> {
+    private HttpHeaders extractHeaders(final ClientResponse response) {
+        final HttpHeaders headers = new HttpHeaders();
+        response.headers().asHttpHeaders().forEach((key, values) -> {
             if (!key.equalsIgnoreCase(HttpHeaders.TRANSFER_ENCODING)) {
-                responseHeaders.put(key, values);
+                headers.put(key, values);
             }
         });
-
-        // Ensure content-type is preserved (important for multipart/dicom)
-        clientResponse.headers().contentType().ifPresent(responseHeaders::setContentType);
-
-        final StreamingResponseBody stream = outputStream -> {
-            clientResponse.bodyToFlux(DataBuffer.class)
-                    .publishOn(Schedulers.boundedElastic())
-                    .doOnNext(dataBuffer -> {
-                        try {
-                            final byte[] bytes = new byte[dataBuffer.readableByteCount()];
-                            dataBuffer.read(bytes);
-                            outputStream.write(bytes);
-                            outputStream.flush();
-                        } catch (final IOException e) {
-                            throw new RuntimeException("Streaming write error", e);
-                        } finally {
-                            DataBufferUtils.release(dataBuffer);
-                        }
-                    })
-                    .doOnError(error -> LOGGER.error("Upstream streaming failed", error))
-                    .blockLast();
-        };
-
-        return new ResponseEntity<>(stream, responseHeaders, status);
+        response.headers().contentType().ifPresent(headers::setContentType);
+        return headers;
     }
 }

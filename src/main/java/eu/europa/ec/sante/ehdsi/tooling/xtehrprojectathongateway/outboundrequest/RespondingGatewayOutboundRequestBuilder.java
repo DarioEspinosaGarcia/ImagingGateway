@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.util.UriComponentsBuilder;
 
 import java.net.URI;
-import java.util.Base64;
+import java.util.Collections;
 import java.util.Optional;
 
 @Component
@@ -56,10 +56,6 @@ public class RespondingGatewayOutboundRequestBuilder implements OutboundRequestB
         final HttpHeaders externalAuth = new HttpHeaders();
         externalAuth.setBasicAuth("orthanc", "orthanc");
 
-        final String auth = Base64.getEncoder()
-                .encodeToString("orthanc:orthanc".getBytes());
-        LOGGER.info("Auth encoded [{}]", auth);
-
         return Optional.of(
                 PreparedRequest.get(
                         targetUri,
@@ -70,10 +66,10 @@ public class RespondingGatewayOutboundRequestBuilder implements OutboundRequestB
 
     private HttpHeaders buildHeaders(final HttpServletRequest servletRequest, final HttpHeaders additionalHeaders) {
         final HttpHeaders headers = new HttpHeaders();
-//
-//        Collections.list(servletRequest.getHeaderNames())
-//                .forEach(name -> Collections.list(servletRequest.getHeaders(name))
-//                        .forEach(value -> headers.add(name, value)));
+
+        Collections.list(servletRequest.getHeaderNames())
+                .forEach(name -> Collections.list(servletRequest.getHeaders(name))
+                        .forEach(value -> headers.add(name, value)));
 
         headers.addAll(additionalHeaders);
 

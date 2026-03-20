@@ -12,7 +12,7 @@ public class AsyncConfig implements WebMvcConfigurer {
 
     @Override
     public void configureAsyncSupport(final AsyncSupportConfigurer configurer) {
-        configurer.setDefaultTimeout(-1);
+        configurer.setDefaultTimeout(300_000); // 300 seconds
         configurer.setTaskExecutor(streamingTaskExecutor());
     }
 
