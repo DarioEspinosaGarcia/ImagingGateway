@@ -129,7 +129,6 @@ public class WadoRestController {
             };
 
             return new ResponseEntity<>(stream, responseHeaders, clientResponse.statusCode());
-
         } catch (final UpstreamErrorException e) {
             LOGGER.warn("Upstream returned error [{}]: {}", e.status(),
                     new String(e.body(), StandardCharsets.UTF_8));

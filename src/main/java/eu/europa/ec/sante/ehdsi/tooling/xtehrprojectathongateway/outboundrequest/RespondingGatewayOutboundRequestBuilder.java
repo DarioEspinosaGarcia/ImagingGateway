@@ -21,11 +21,11 @@ import java.util.Optional;
 public class RespondingGatewayOutboundRequestBuilder implements OutboundRequestBuilder {
     private static final Logger LOGGER = LoggerFactory.getLogger(RespondingGatewayOutboundRequestBuilder.class);
     private final LookupService<String> lookupService;
-    private final UpstreamAuthProperties upstreamAuth;
+    private final UpstreamAuthProperties upstreamAuthProperties;
 
-    public RespondingGatewayOutboundRequestBuilder(final LookupService<String> lookupService, final UpstreamAuthProperties upstreamAuth) {
+    public RespondingGatewayOutboundRequestBuilder(final LookupService<String> lookupService, final UpstreamAuthProperties upstreamAuthProperties) {
         this.lookupService = lookupService;
-        this.upstreamAuth = upstreamAuth;
+        this.upstreamAuthProperties = upstreamAuthProperties;
     }
 
     @Override
@@ -57,7 +57,7 @@ public class RespondingGatewayOutboundRequestBuilder implements OutboundRequestB
         final URI targetUri = uriBuilder.build().encode().toUri();
 
         final HttpHeaders externalAuth = new HttpHeaders();
-        upstreamAuth.apply(externalAuth);
+        upstreamAuthProperties.apply(externalAuth);
 
         return Optional.of(
                 PreparedRequest.get(
