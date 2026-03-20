@@ -1,6 +1,7 @@
 package eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest;
 
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.config.AddressingMode;
+import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.config.UpstreamAuthProperties;
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.lookup.LookupService;
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.lookup.OutboundRequestContext;
 import jakarta.servlet.http.HttpServletRequest;
@@ -20,9 +21,11 @@ import java.util.Optional;
 public class RespondingGatewayOutboundRequestBuilder implements OutboundRequestBuilder {
     private static final Logger LOGGER = LoggerFactory.getLogger(RespondingGatewayOutboundRequestBuilder.class);
     private final LookupService<String> lookupService;
+    private final UpstreamAuthProperties upstreamAuth;
 
-    public RespondingGatewayOutboundRequestBuilder(final LookupService<String> lookupService) {
+    public RespondingGatewayOutboundRequestBuilder(final LookupService<String> lookupService, final UpstreamAuthProperties upstreamAuth) {
         this.lookupService = lookupService;
+        this.upstreamAuth = upstreamAuth;
     }
 
     @Override
@@ -54,7 +57,7 @@ public class RespondingGatewayOutboundRequestBuilder implements OutboundRequestB
         final URI targetUri = uriBuilder.build().encode().toUri();
 
         final HttpHeaders externalAuth = new HttpHeaders();
-        externalAuth.setBasicAuth("orthanc", "orthanc");
+        upstreamAuth.apply(externalAuth);
 
         return Optional.of(
                 PreparedRequest.get(

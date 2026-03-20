@@ -11,6 +11,7 @@ services:
         -Dgateway.mode=initiating
         -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005
         -Xmx512m
+      GATEWAY_UPSTREAM_AUTH_TYPE: NONE
     networks:
       - xt-ehr-projectathon-gateway-network
 
@@ -18,15 +19,18 @@ services:
     build: .
     container_name: responding-gateway
     ports:
-      - "8082:8080"    # HTTP
-      - "8444:8443"    # HTTPS
-      - "5006:5005"    # Debug
+      - "8082:8080"
+      - "8444:8443"
+      - "5006:5005"
     environment:
       JAVA_TOOL_OPTIONS: >-
         -Dgateway.mode=responding
         -Dgateway.addressing_mode=RETRIEVE_LOCATION_URL
         -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005
         -Xmx512m
+      GATEWAY_UPSTREAM_AUTH_TYPE: BASIC
+      GATEWAY_UPSTREAM_AUTH_USERNAME: orthanc
+      GATEWAY_UPSTREAM_AUTH_PASSWORD: orthanc
     networks:
       - xt-ehr-projectathon-gateway-network
   orthanc:
