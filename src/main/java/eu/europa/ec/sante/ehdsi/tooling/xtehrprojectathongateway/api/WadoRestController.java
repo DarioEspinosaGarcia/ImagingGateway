@@ -18,8 +18,6 @@ import org.springframework.web.reactive.function.client.ClientResponse;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
-import org.springframework.web.util.UriComponentsBuilder;
-import reactor.core.publisher.Flux;
 
 import java.net.URI;
 import java.util.Base64;
@@ -79,17 +77,7 @@ public class WadoRestController {
 
         final URI targetUri = uriResolver.resolve(lookupContext)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Unable to resolve target URI"));
-        URI finalUri = null;
-        if (gatewayMode.equals(GatewayMode.RESPONDING)) {
-            finalUri = UriComponentsBuilder.fromUri(targetUri)
-                    .build(true)
-                    .toUri();
-        } else {
-            finalUri = UriComponentsBuilder.fromUri(targetUri)
-                    .queryParams(queryParams)
-                    .build(true)
-                    .toUri();
-        }
+        URI finalUri = targetUri;
 
         LOGGER.info("Forwarding WADO request to {}", finalUri);
 
