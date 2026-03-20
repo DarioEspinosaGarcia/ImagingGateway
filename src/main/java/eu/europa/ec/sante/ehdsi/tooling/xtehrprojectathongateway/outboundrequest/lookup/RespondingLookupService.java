@@ -1,4 +1,4 @@
-package eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.lookup;
+package eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.lookup;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Service;
@@ -17,7 +17,7 @@ public class RespondingLookupService implements LookupService<String> {
     }
 
     @Override
-    public Optional<String> lookup(final LookupContext lookupContext) {
-        return lookupContext.retrieveLocationUid().map(lookupTableLoader::lookup);
+    public Optional<String> lookup(final OutboundRequestContext outboundRequestContext) {
+        return outboundRequestContext.retrieveLocationUid().map(lookupTableLoader::lookup);
     }
 }

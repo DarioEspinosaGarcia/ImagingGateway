@@ -1,4 +1,4 @@
-package eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.lookup;
+package eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.lookup;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;

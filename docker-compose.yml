@@ -12,7 +12,7 @@ services:
         -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005
         -Xmx512m
     networks:
-      - xt-ehr-projection-gateway-network
+      - xt-ehr-projectathon-gateway-network
 
   xt-ehr-projectathon-responding-gateway:
     build: .
@@ -28,7 +28,7 @@ services:
         -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005
         -Xmx512m
     networks:
-      - xt-ehr-projection-gateway-network
+      - xt-ehr-projectathon-gateway-network
   orthanc:
     image: jodogne/orthanc-plugins:latest
     container_name: orthanc
@@ -36,7 +36,7 @@ services:
       - "8042:8042"
       - "4242:4242"
     networks:
-      - xt-ehr-projection-gateway-network
+      - xt-ehr-projectathon-gateway-network
 networks:
-  xt-ehr-projection-gateway-network:
+  xt-ehr-projectathon-gateway-network:
     driver: bridge

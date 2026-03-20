@@ -5,13 +5,13 @@ meta {
 }
 
 get {
-  url: http://localhost:8081/wado-rs/homeCommunityId/:homeCommunityId/RetrieveLocationUID/:retrieveLocationUid/studies/:studyUid?RetrieveUrl=hostname/dicom-web-rs/
+  url: http://localhost:8081/wado-rs/homeCommunityId/:homeCommunityId/RetrieveLocationUID/:retrieveLocationUid/studies/:studyUid?RetrieveUrl=http://orthanc:8042/dicom-web
   body: none
   auth: inherit
 }
 
 params:query {
-  RetrieveUrl: hostname/dicom-web-rs/
+  RetrieveUrl: http://orthanc:8042/dicom-web
 }
 
 params:path {

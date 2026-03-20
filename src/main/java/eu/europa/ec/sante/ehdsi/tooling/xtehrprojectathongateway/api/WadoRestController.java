@@ -2,27 +2,27 @@ package eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.api;
 
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.config.AddressingMode;
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.config.GatewayMode;
-import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.lookup.LookupContext;
-import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.targetUri.URIResolver;
+import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.OutboundRequestBuilder;
+import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.PreparedRequest;
+import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.lookup.OutboundRequestContext;
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.io.buffer.DataBuffer;
+import org.springframework.core.io.buffer.DataBufferUtils;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
-import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.reactive.function.client.ClientResponse;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
+import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
 
-import java.net.URI;
-import java.util.Base64;
-import java.util.Collections;
-import java.util.List;
+import java.io.IOException;
 import java.util.Optional;
 
 @RestController
@@ -33,17 +33,17 @@ public class WadoRestController {
 
     private final GatewayMode gatewayMode;
     private final AddressingMode addressingMode;
-    private final URIResolver uriResolver;
+    private final OutboundRequestBuilder outboundRequestBuilder;
     private final WebClient webClient;
 
     public WadoRestController(final GatewayMode gatewayMode,
                               final AddressingMode addressingMode,
-                              final URIResolver uriResolver,
-                              WebClient.Builder webClientBuilder) {
+                              final OutboundRequestBuilder outboundRequestBuilder,
+                              final WebClient.Builder webClientBuilder) {
         this.gatewayMode = gatewayMode;
         this.addressingMode = addressingMode;
-        this.uriResolver = uriResolver;
-        this.webClient = webClientBuilder.build();
+        this.outboundRequestBuilder = outboundRequestBuilder;
+        webClient = webClientBuilder.build();
     }
 
     @GetMapping(value = {
@@ -60,11 +60,11 @@ public class WadoRestController {
             @PathVariable final String studyUid,
             @PathVariable final Optional<String> seriesUid,
             @PathVariable final Optional<String> instanceUid,
-            @RequestParam final MultiValueMap<String, String> queryParams,
-            HttpServletRequest request
+            @RequestParam(name = "RetrieveUrl", required = false) final Optional<String> retrieveUrl,
+            final HttpServletRequest request
     ) {
 
-        final LookupContext lookupContext = new LookupContext(
+        final OutboundRequestContext outboundRequestContext = new OutboundRequestContext(
                 gatewayMode,
                 addressingMode,
                 homeCommunityId,
@@ -72,29 +72,37 @@ public class WadoRestController {
                 studyUid,
                 seriesUid,
                 instanceUid,
-                Optional.ofNullable(queryParams.getFirst("RetrieveUrl"))
+                retrieveUrl,
+                request
         );
 
-        final URI targetUri = uriResolver.resolve(lookupContext)
+        final PreparedRequest outboundRequest = outboundRequestBuilder.build(outboundRequestContext)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Unable to resolve target URI"));
-        URI finalUri = targetUri;
 
-        LOGGER.info("Forwarding WADO request to {}", finalUri);
+        LOGGER.info("Outbound WADO request [{}]", outboundRequest);
 
-        ClientResponse clientResponse = webClient
-                .get()
-                .uri(finalUri)
-                .headers(headers -> copyHeaders(request, headers))
-                .exchange()
+        final ClientResponse clientResponse = webClient
+                .method(outboundRequest.method())
+                .uri(outboundRequest.uri())
+                .headers(h -> h.addAll(outboundRequest.headers()))
+                .body(outboundRequest.bodyOrEmpty())
+                .exchangeToMono(response -> {
+                    LOGGER.debug("Outbound response: {}", response.statusCode().value());
+                    LOGGER.debug("Response headers: {}", response.headers().asHttpHeaders());
+                    LOGGER.debug("Content-Type: {}", response.headers().contentType().orElse(null));
+                    LOGGER.debug("Content-Length: {}", response.headers().contentLength().orElse(-1));
+
+                    return Mono.just(response);
+                })
                 .block();
 
         if (clientResponse == null) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "No response from target");
         }
 
-        HttpStatusCode status = clientResponse.statusCode();
+        final HttpStatusCode status = clientResponse.statusCode();
 
-        HttpHeaders responseHeaders = new HttpHeaders();
+        final HttpHeaders responseHeaders = new HttpHeaders();
         clientResponse.headers().asHttpHeaders().forEach((key, values) -> {
             if (!key.equalsIgnoreCase(HttpHeaders.TRANSFER_ENCODING)) {
                 responseHeaders.put(key, values);
@@ -104,35 +112,25 @@ public class WadoRestController {
         // Ensure content-type is preserved (important for multipart/dicom)
         clientResponse.headers().contentType().ifPresent(responseHeaders::setContentType);
 
-        StreamingResponseBody stream = outputStream -> {
+        final StreamingResponseBody stream = outputStream -> {
             clientResponse.bodyToFlux(DataBuffer.class)
+                    .publishOn(Schedulers.boundedElastic())
                     .doOnNext(dataBuffer -> {
                         try {
-                            byte[] bytes = new byte[dataBuffer.readableByteCount()];
+                            final byte[] bytes = new byte[dataBuffer.readableByteCount()];
                             dataBuffer.read(bytes);
                             outputStream.write(bytes);
-                            outputStream.flush(); // important for streaming behavior
-                        } catch (Exception e) {
-                            throw new RuntimeException("Streaming error", e);
+                            outputStream.flush();
+                        } catch (final IOException e) {
+                            throw new RuntimeException("Streaming write error", e);
+                        } finally {
+                            DataBufferUtils.release(dataBuffer);
                         }
                     })
-                    .doOnError(error -> LOGGER.error("Streaming failed", error))
-                    .blockLast(); // consume the stream
+                    .doOnError(error -> LOGGER.error("Upstream streaming failed", error))
+                    .blockLast();
         };
 
         return new ResponseEntity<>(stream, responseHeaders, status);
-    }
-
-    private void copyHeaders(HttpServletRequest request, HttpHeaders headers) {
-        Collections.list(request.getHeaderNames()).forEach(name -> {
-            if (!name.equalsIgnoreCase(HttpHeaders.HOST)
-                    && !name.equalsIgnoreCase(HttpHeaders.CONTENT_LENGTH)) {
-                headers.put(name, Collections.list(request.getHeaders(name)));
-            }
-        });
-        String auth = Base64.getEncoder()
-                .encodeToString("orthanc:orthanc".getBytes());
-
-        headers.put("Authorization", List.of("Basic " + auth));
     }
 }
