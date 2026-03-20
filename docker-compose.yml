@@ -29,7 +29,14 @@ services:
         -Xmx512m
     networks:
       - xt-ehr-projection-gateway-network
-
+  orthanc:
+    image: jodogne/orthanc-plugins:latest
+    container_name: orthanc
+    ports:
+      - "8042:8042"
+      - "4242:4242"
+    networks:
+      - xt-ehr-projection-gateway-network
 networks:
   xt-ehr-projection-gateway-network:
     driver: bridge

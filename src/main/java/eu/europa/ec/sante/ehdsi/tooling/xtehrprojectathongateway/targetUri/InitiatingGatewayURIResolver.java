@@ -27,7 +27,7 @@ public class InitiatingGatewayURIResolver implements URIResolver {
         LOGGER.info("Lookup result [{}]", lookupResult);
 
         return lookupResult.map(sendingUriLookup -> {
-            final String baseUrl = sendingUriLookup.contains("://") ? sendingUriLookup : "https://" + sendingUriLookup;
+            final String baseUrl = sendingUriLookup.contains("://") ? sendingUriLookup : "http://" + sendingUriLookup;
             final UriComponentsBuilder uriBuilder = UriComponentsBuilder
                     .fromUriString(baseUrl)
                     .pathSegment("homeCommunityId", lookupContext.homeCommunityId());

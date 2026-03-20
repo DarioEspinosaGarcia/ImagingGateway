@@ -17,11 +17,14 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.reactive.function.client.ClientResponse;
 import org.springframework.web.reactive.function.client.WebClient;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 import org.springframework.web.util.UriComponentsBuilder;
 import reactor.core.publisher.Flux;
 
 import java.net.URI;
+import java.util.Base64;
 import java.util.Collections;
+import java.util.List;
 import java.util.Optional;
 
 @RestController
@@ -53,7 +56,7 @@ public class WadoRestController {
             "/homeCommunityId/{homeCommunityId}/RetrieveLocationUID/{retrieveLocationUid}/studies/{studyUid}/series/{seriesUid}",
             "/homeCommunityId/{homeCommunityId}/RetrieveLocationUID/{retrieveLocationUid}/studies/{studyUid}/series/{seriesUid}/instances/{instanceUid}"
     })
-    public ResponseEntity<Flux<DataBuffer>> dispatch(
+    public ResponseEntity<StreamingResponseBody> dispatch(
             @PathVariable final String homeCommunityId,
             @PathVariable final Optional<String> retrieveLocationUid,
             @PathVariable final String studyUid,
@@ -76,21 +79,26 @@ public class WadoRestController {
 
         final URI targetUri = uriResolver.resolve(lookupContext)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Unable to resolve target URI"));
-
-        // Rebuild URI with query parameters
-        URI finalUri = UriComponentsBuilder.fromUri(targetUri)
-                .queryParams(queryParams)
-                .build(true)
-                .toUri();
+        URI finalUri = null;
+        if (gatewayMode.equals(GatewayMode.RESPONDING)) {
+            finalUri = UriComponentsBuilder.fromUri(targetUri)
+                    .build(true)
+                    .toUri();
+        } else {
+            finalUri = UriComponentsBuilder.fromUri(targetUri)
+                    .queryParams(queryParams)
+                    .build(true)
+                    .toUri();
+        }
 
         LOGGER.info("Forwarding WADO request to {}", finalUri);
 
-        WebClient.RequestHeadersSpec<?> spec = webClient
+        ClientResponse clientResponse = webClient
                 .get()
                 .uri(finalUri)
-                .headers(headers -> copyHeaders(request, headers));
-
-        ClientResponse clientResponse = spec.exchange().block();
+                .headers(headers -> copyHeaders(request, headers))
+                .exchange()
+                .block();
 
         if (clientResponse == null) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "No response from target");
@@ -105,8 +113,26 @@ public class WadoRestController {
             }
         });
 
-        Flux<DataBuffer> body = clientResponse.bodyToFlux(DataBuffer.class);
-        return new ResponseEntity<>(body, responseHeaders, status);
+        // Ensure content-type is preserved (important for multipart/dicom)
+        clientResponse.headers().contentType().ifPresent(responseHeaders::setContentType);
+
+        StreamingResponseBody stream = outputStream -> {
+            clientResponse.bodyToFlux(DataBuffer.class)
+                    .doOnNext(dataBuffer -> {
+                        try {
+                            byte[] bytes = new byte[dataBuffer.readableByteCount()];
+                            dataBuffer.read(bytes);
+                            outputStream.write(bytes);
+                            outputStream.flush(); // important for streaming behavior
+                        } catch (Exception e) {
+                            throw new RuntimeException("Streaming error", e);
+                        }
+                    })
+                    .doOnError(error -> LOGGER.error("Streaming failed", error))
+                    .blockLast(); // consume the stream
+        };
+
+        return new ResponseEntity<>(stream, responseHeaders, status);
     }
 
     private void copyHeaders(HttpServletRequest request, HttpHeaders headers) {
@@ -116,5 +142,9 @@ public class WadoRestController {
                 headers.put(name, Collections.list(request.getHeaders(name)));
             }
         });
+        String auth = Base64.getEncoder()
+                .encodeToString("orthanc:orthanc".getBytes());
+
+        headers.put("Authorization", List.of("Basic " + auth));
     }
 }

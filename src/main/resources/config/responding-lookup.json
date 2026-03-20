@@ -1,4 +1,4 @@
 {
-  "1.2.840.9.10.11.12": "document_source_1",
+  "1.2.840.9.10.11.12": "http://openncp-dicom-server:8042/dicom-web",
   "1.2.840.9.10.11.13": "document_source_2"
 }
