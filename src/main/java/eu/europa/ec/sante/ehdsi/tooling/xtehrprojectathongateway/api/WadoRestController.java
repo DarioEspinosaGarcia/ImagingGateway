@@ -7,7 +7,6 @@ import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.PreparedRequest;
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.lookup.OutboundRequestContext;
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.io.buffer.DataBuffer;
@@ -73,8 +72,7 @@ public class WadoRestController {
             @PathVariable final Optional<String> seriesUid,
             @PathVariable final Optional<String> instanceUid,
             @RequestParam(name = "RetrieveUrl", required = false) final Optional<String> retrieveUrl,
-            final HttpServletRequest request,
-            final HttpServletResponse httpServletResponse
+            final HttpServletRequest request
     ) {
 
         final OutboundRequestContext context = new OutboundRequestContext(
@@ -105,7 +103,7 @@ public class WadoRestController {
                             response.bodyToMono(byte[].class)
                                     .defaultIfEmpty(new byte[0])
                                     .flatMap(body -> Mono.error(
-                                            new UpstreamErrorException(response.statusCode(), null, body)
+                                            new UpstreamErrorException(response.statusCode(), body)
                                     ))
                     )
                     .toEntityFlux(DataBuffer.class)
@@ -115,17 +113,10 @@ public class WadoRestController {
                 throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "No response from target");
             }
 
-            // Set content-type directly on servlet response — bypasses converter negotiation
-            if (entity.getHeaders().getContentType() != null) {
-                httpServletResponse.setContentType(entity.getHeaders().getContentType().toString());
-            }
-
             // Build headers WITHOUT content-type, content-length
             final HttpHeaders responseHeaders = new HttpHeaders();
             entity.getHeaders().forEach((key, values) -> {
-                if (!key.equalsIgnoreCase(HttpHeaders.TRANSFER_ENCODING)
-                        && !key.equalsIgnoreCase(HttpHeaders.CONTENT_TYPE)
-                        && !key.equalsIgnoreCase(HttpHeaders.CONTENT_LENGTH)) {
+                if (!key.equalsIgnoreCase(HttpHeaders.TRANSFER_ENCODING)) {
                     responseHeaders.put(key, values);
                 }
             });
