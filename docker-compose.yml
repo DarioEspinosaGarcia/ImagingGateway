@@ -29,8 +29,8 @@ services:
         -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005
         -Xmx512m
       GATEWAY_UPSTREAM_AUTH_TYPE: BASIC
-      GATEWAY_UPSTREAM_AUTH_USERNAME: orthanc
-      GATEWAY_UPSTREAM_AUTH_PASSWORD: orthanc
+      GATEWAY_UPSTREAM_AUTH_USERNAME: orthanc-admin
+      GATEWAY_UPSTREAM_AUTH_PASSWORD: pa55word
     networks:
       - xt-ehr-projectathon-gateway-network
   orthanc:

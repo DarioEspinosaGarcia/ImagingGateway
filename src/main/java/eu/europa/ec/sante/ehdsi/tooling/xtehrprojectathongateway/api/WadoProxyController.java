@@ -13,6 +13,7 @@ import org.springframework.http.HttpRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.client.ClientHttpResponse;
+import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.server.ResponseStatusException;
@@ -37,7 +38,9 @@ public class WadoProxyController {
     private final OutboundRequestBuilder outboundRequestBuilder;
 
     public WadoProxyController(final RestClient.Builder builder, final GatewayMode gatewayMode, final AddressingMode addressingMode, final OutboundRequestBuilder outboundRequestBuilder) {
-        restClient = builder.baseUrl("https://external-service.example.com").build();
+        restClient = builder
+                .requestFactory(new HttpComponentsClientHttpRequestFactory())
+                .build();
         this.gatewayMode = gatewayMode;
         this.addressingMode = addressingMode;
         this.outboundRequestBuilder = outboundRequestBuilder;
@@ -82,8 +85,11 @@ public class WadoProxyController {
                 .method(outboundRequest.method())
                 .uri(outboundRequest.uri())
                 .headers(h -> {
-                    h.addAll(incomingHeaders);
-                    h.addAll(outboundRequest.headers());
+                    outboundRequest.headers().forEach((name, values) -> {
+                        if (!"host".equalsIgnoreCase(name)) {
+                            h.addAll(name, values);
+                        }
+                    });
                 })
                 .exchange((req, res) -> {
                     logExchange(req, res);
