@@ -1,4 +1,4 @@
 {
   "1.2.3": "responding-gateway:8080/wado-rs",
-  "1.2.4": "responding_gateway_2.com/wado"
+  "1.2.4": "responding-gateway:8080/wado-rs-no-stream"
 }
