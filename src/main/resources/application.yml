@@ -1,3 +1,6 @@
+spring:
+  mvc:
+    log-request-details: true
 server:
     port: 8443
     http:
@@ -32,7 +35,14 @@ gateway:
 #        token: eyJhbGciOixxxx
 logging:
   level:
-    reactor.netty.http.client: DEBUG
+    eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway: DEBUG
+#    reactor.netty.http.client: DEBUG
+#    org.springframework.web.servlet.DispatcherServlet: DEBUG
+#    org.springframework.web: DEBUG
+#    org.springframework.web.filter.CommonsRequestLoggingFilter: DEBUG
+#    org.springframework.web.client.RestClient: DEBUG
+#    org.springframework.http.client: DEBUG
+#    jdk.httpclient.HttpClient: DEBUG
 hapi:
     fhir:
         version: R4

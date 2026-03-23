@@ -31,20 +31,21 @@ import java.time.Duration;
 import java.util.Optional;
 
 @RestController
-@RequestMapping(value = {"/wado", "/wado-rs"})
-public class WadoRestController {
+@RequestMapping(value = {"/deprecated-wado", "deprecated-wado-rs"})
+@Deprecated
+public class DeprecatedWadoRestController {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(WadoRestController.class);
+    private static final Logger LOGGER = LoggerFactory.getLogger(DeprecatedWadoRestController.class);
 
     private final GatewayMode gatewayMode;
     private final AddressingMode addressingMode;
     private final OutboundRequestBuilder outboundRequestBuilder;
     private final WebClient webClient;
 
-    public WadoRestController(final GatewayMode gatewayMode,
-                              final AddressingMode addressingMode,
-                              final OutboundRequestBuilder outboundRequestBuilder,
-                              final WebClient.Builder webClientBuilder) {
+    public DeprecatedWadoRestController(final GatewayMode gatewayMode,
+                                        final AddressingMode addressingMode,
+                                        final OutboundRequestBuilder outboundRequestBuilder,
+                                        final WebClient.Builder webClientBuilder) {
         this.gatewayMode = gatewayMode;
         this.addressingMode = addressingMode;
         this.outboundRequestBuilder = outboundRequestBuilder;
