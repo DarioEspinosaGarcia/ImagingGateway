@@ -15,6 +15,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.http.client.ClientHttpResponse;
 import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
 import org.springframework.web.bind.annotation.*;
+
 import org.springframework.web.client.RestClient;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
@@ -38,9 +39,9 @@ public class WadoStreamingProxyController {
     private final AddressingMode addressingMode;
     private final OutboundRequestBuilder outboundRequestBuilder;
 
-    public WadoStreamingProxyController(final RestClient.Builder builder, final GatewayMode gatewayMode, final AddressingMode addressingMode, final OutboundRequestBuilder outboundRequestBuilder) {
+    public WadoStreamingProxyController(final RestClient.Builder builder, final HttpComponentsClientHttpRequestFactory outboundRequestFactory, final GatewayMode gatewayMode, final AddressingMode addressingMode, final OutboundRequestBuilder outboundRequestBuilder) {
         restClient = builder
-                .requestFactory(new HttpComponentsClientHttpRequestFactory())
+                .requestFactory(outboundRequestFactory)
                 .build();
         this.gatewayMode = gatewayMode;
         this.addressingMode = addressingMode;

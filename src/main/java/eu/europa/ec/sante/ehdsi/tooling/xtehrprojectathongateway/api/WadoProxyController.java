@@ -37,9 +37,9 @@ public class WadoProxyController {
     private final AddressingMode addressingMode;
     private final OutboundRequestBuilder outboundRequestBuilder;
 
-    public WadoProxyController(final RestClient.Builder builder, final GatewayMode gatewayMode, final AddressingMode addressingMode, final OutboundRequestBuilder outboundRequestBuilder) {
+    public WadoProxyController(final RestClient.Builder builder, final HttpComponentsClientHttpRequestFactory outboundRequestFactory, final GatewayMode gatewayMode, final AddressingMode addressingMode, final OutboundRequestBuilder outboundRequestBuilder) {
         restClient = builder
-                .requestFactory(new HttpComponentsClientHttpRequestFactory())
+                .requestFactory(outboundRequestFactory)
                 .build();
         this.gatewayMode = gatewayMode;
         this.addressingMode = addressingMode;
