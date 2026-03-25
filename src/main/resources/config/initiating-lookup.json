@@ -1,5 +1,6 @@
 {
   "1.2.3": "responding-gateway:8080/wado-rs",
   "1.2.4": "responding-gateway:8080/wado-rs-no-stream",
-  "1.2.5": "10.251.253.62:8082/wado-rs"
+  "1.2.5": "10.251.2.116:8082/wado-rs",
+  "1.2.6": "https://ehds.gazelle-platform.net:10040/ehe-imaging"
 }
