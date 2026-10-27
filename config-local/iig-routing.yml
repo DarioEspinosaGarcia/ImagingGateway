@@ -1,0 +1,5 @@
+gateway:
+  routing:
+    communities:
+      "[1.2.3]": "http://responding-gateway:8080/wado-rs"
+    locations: {}

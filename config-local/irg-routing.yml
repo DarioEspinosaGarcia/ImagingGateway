@@ -1,0 +1,14 @@
+gateway:
+  routing:
+    local-community-id: "1.2.3"
+    communities: {}
+    locations:
+      "[1.2.840.9.10.11.12]":
+        home-community-id: "1.2.3"
+        endpoint: "https://dicom-proxy.medical-imaging-lab-es.com:8445/dicomweb"
+
+  outbound:
+    tls:
+      ca-certificate: /etc/imaginggateway/certs/lab-root-ca.crt
+      key-store: /etc/imaginggateway/certs/irg.p12
+      key-store-password-file: /etc/imaginggateway/certs/irg.pass

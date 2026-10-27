@@ -72,7 +72,7 @@ public class DeprecatedWadoRestController {
             @PathVariable final String studyUid,
             @PathVariable final Optional<String> seriesUid,
             @PathVariable final Optional<String> instanceUid,
-            @RequestParam(name = "RetrieveUrl", required = false) final Optional<String> retrieveUrl,
+            @RequestParam(name = "RetrieveURL", required = false) final Optional<String> retrieveUrl,
             final HttpServletRequest request
     ) {
 

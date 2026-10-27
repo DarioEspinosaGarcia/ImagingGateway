@@ -12,6 +12,9 @@ services:
         -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005
         -Xmx512m
       GATEWAY_UPSTREAM_AUTH_TYPE: NONE
+      SPRING_CONFIG_IMPORT: "file:/etc/imaginggateway/routing.yml"
+    volumes:
+      - ./config-local/iig-routing.yml:/etc/imaginggateway/routing.yml:ro
     networks:
       - xt-ehr-projectathon-gateway-network
 
@@ -25,10 +28,15 @@ services:
     environment:
       JAVA_TOOL_OPTIONS: >-
         -Dgateway.mode=responding
-        -Dgateway.addressing_mode=RETRIEVE_LOCATION_URL
         -agentlib:jdwp=transport=dt_socket,server=y,suspend=n,address=*:5005
         -Xmx512m
       GATEWAY_UPSTREAM_AUTH_TYPE: NONE
+      SPRING_CONFIG_IMPORT: "file:/etc/imaginggateway/routing.yml" 
+    volumes:
+      - ./config-local/irg-routing.yml:/etc/imaginggateway/routing.yml:ro
+      - C:/certs/server/lab-root-ca.crt:/etc/imaginggateway/certs/lab-root-ca.crt:ro
+      - C:/certs/gateways/irg/irg.p12:/etc/imaginggateway/certs/irg.p12:ro
+      - C:/certs/gateways/irg/irg.pass:/etc/imaginggateway/certs/irg.pass:ro
     networks:
       - xt-ehr-projectathon-gateway-network
       - dicom_proxy_network

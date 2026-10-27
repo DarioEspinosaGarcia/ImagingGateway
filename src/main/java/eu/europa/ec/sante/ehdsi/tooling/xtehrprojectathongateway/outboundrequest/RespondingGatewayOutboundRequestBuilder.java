@@ -1,81 +1,97 @@
 package eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest;
 
-import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.config.AddressingMode;
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.config.UpstreamAuthProperties;
-import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.lookup.LookupService;
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.lookup.OutboundRequestContext;
-import jakarta.servlet.http.HttpServletRequest;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.routing.RetrievalLocationResolver;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.util.UriComponentsBuilder;
+import org.springframework.web.util.UriUtils;
 
 import java.net.URI;
-import java.util.Collections;
+import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 
 @Component
-@ConditionalOnProperty(name = "gateway.mode", havingValue = "responding")
-public class RespondingGatewayOutboundRequestBuilder implements OutboundRequestBuilder {
-    private static final Logger LOGGER = LoggerFactory.getLogger(RespondingGatewayOutboundRequestBuilder.class);
-    private final LookupService<String> lookupService;
+@ConditionalOnProperty(
+        name = "gateway.mode",
+        havingValue = "responding"
+)
+public class RespondingGatewayOutboundRequestBuilder
+        implements OutboundRequestBuilder {
+
+    private final RetrievalLocationResolver locationResolver;
     private final UpstreamAuthProperties upstreamAuthProperties;
 
-    public RespondingGatewayOutboundRequestBuilder(final LookupService<String> lookupService, final UpstreamAuthProperties upstreamAuthProperties) {
-        this.lookupService = lookupService;
+    public RespondingGatewayOutboundRequestBuilder(
+            final RetrievalLocationResolver locationResolver,
+            final UpstreamAuthProperties upstreamAuthProperties
+    ) {
+        this.locationResolver = locationResolver;
         this.upstreamAuthProperties = upstreamAuthProperties;
     }
 
     @Override
-    public Optional<PreparedRequest> build(final OutboundRequestContext outboundRequestContext) {
-        final String basePath;
-        if (outboundRequestContext.addressingMode() == AddressingMode.RETRIEVE_LOCATION_URL) {
-            basePath = outboundRequestContext.retrieveUrl().orElseThrow(() -> new IllegalStateException("Retrieve location url is empty"));
-        } else if (outboundRequestContext.addressingMode() == AddressingMode.RETRIEVE_LOCATION_UID) {
-            final Optional<String> lookupResult = lookupService.lookup(outboundRequestContext);
-            LOGGER.info("Lookup result [{}]", lookupResult);
-            basePath = lookupResult.orElseThrow(() -> new IllegalStateException("Lookup result not found"));
-        } else {
-            throw new UnsupportedOperationException("Unsupported AddressingMode [" + outboundRequestContext.addressingMode() + "]");
+    public Optional<PreparedRequest> build(
+            final OutboundRequestContext context
+    ) {
+        final String locationUid = context.retrieveLocationUid()
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "RetrieveLocationUID is required"
+                ));
+
+        final URI sourceEndpoint = locationResolver.resolve(
+                context.homeCommunityId(),
+                locationUid,
+                context.retrieveUrl()
+        );
+
+        // RAD-107 does not include the XC-WADO location component.
+        final UriComponentsBuilder builder =
+                UriComponentsBuilder.fromUri(sourceEndpoint)
+                        .pathSegment(
+                                "studies",
+                                encode(context.studyUid())
+                        );
+
+        context.seriesUid().ifPresent(uid ->
+                builder.pathSegment("series", encode(uid))
+        );
+
+        context.instanceUid().ifPresent(uid ->
+                builder.pathSegment("instances", encode(uid))
+        );
+
+        // Keep DICOMweb query parameters, but remove RetrieveURL.
+        final String forwardedQuery =
+                RequestForwarding.withoutRetrieveUrl(
+                        context.request().getQueryString()
+                );
+
+        if (forwardedQuery != null) {
+            builder.query(forwardedQuery);
         }
 
-        final String baseUrl = basePath.contains("://") ? basePath : "https://" + basePath;
-        final UriComponentsBuilder uriBuilder = UriComponentsBuilder
-                .fromUriString(baseUrl);
+        final URI targetUri = builder.build(true).toUri();
 
-        uriBuilder.pathSegment("studies", outboundRequestContext.studyUid());
+        final HttpHeaders headers =
+                RequestForwarding.copyDicomHeaders(context.request());
 
-        outboundRequestContext.seriesUid().ifPresent(seriesUid ->
-                uriBuilder.pathSegment("series", seriesUid)
-        );
-        outboundRequestContext.instanceUid().ifPresent(instanceUid ->
-                uriBuilder.pathSegment("instances", instanceUid)
-        );
-
-        final URI targetUri = uriBuilder.build().encode().toUri();
-
-        final HttpHeaders externalAuth = new HttpHeaders();
-        upstreamAuthProperties.apply(externalAuth);
+        upstreamAuthProperties.apply(headers);
 
         return Optional.of(
-                PreparedRequest.get(
-                        targetUri,
-                        buildHeaders(outboundRequestContext.request(), externalAuth)
-                )
+                PreparedRequest.get(targetUri, headers)
         );
     }
 
-    private HttpHeaders buildHeaders(final HttpServletRequest servletRequest, final HttpHeaders additionalHeaders) {
-        final HttpHeaders headers = new HttpHeaders();
-
-        Collections.list(servletRequest.getHeaderNames())
-                .forEach(name -> Collections.list(servletRequest.getHeaders(name))
-                        .forEach(value -> headers.add(name, value)));
-
-        headers.addAll(additionalHeaders);
-
-        return headers;
+    private String encode(final String value) {
+        return UriUtils.encodePathSegment(
+                value,
+                StandardCharsets.UTF_8
+        );
     }
 }

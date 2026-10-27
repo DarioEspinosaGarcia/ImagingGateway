@@ -1,56 +1,88 @@
 package eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest;
 
-import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.lookup.LookupService;
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.lookup.OutboundRequestContext;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.routing.CommunityResolver;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.util.UriComponentsBuilder;
+import org.springframework.web.util.UriUtils;
 
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.util.Optional;
 
 @Component
-@ConditionalOnProperty(name = "gateway.mode", havingValue = "initiating", matchIfMissing = true)
-public class InitiatingGatewayOutboundRequestBuilder implements OutboundRequestBuilder {
-    private static final Logger LOGGER = LoggerFactory.getLogger(InitiatingGatewayOutboundRequestBuilder.class);
-    private final LookupService<String> lookupService;
+@ConditionalOnProperty(
+        name = "gateway.mode",
+        havingValue = "initiating",
+        matchIfMissing = true
+)
+public class InitiatingGatewayOutboundRequestBuilder
+        implements OutboundRequestBuilder {
 
-    public InitiatingGatewayOutboundRequestBuilder(final LookupService<String> lookupService) {
-        this.lookupService = lookupService;
+    private final CommunityResolver communityResolver;
+
+    public InitiatingGatewayOutboundRequestBuilder(
+            final CommunityResolver communityResolver
+    ) {
+        this.communityResolver = communityResolver;
     }
 
     @Override
-    public Optional<PreparedRequest> build(final OutboundRequestContext outboundRequestContext) {
-        final Optional<String> lookupResult = lookupService.lookup(outboundRequestContext);
-        LOGGER.info("Lookup result [{}]", lookupResult);
+    public Optional<PreparedRequest> build(
+            final OutboundRequestContext context
+    ) {
+        final URI gatewayEndpoint =
+                communityResolver.resolve(context.homeCommunityId());
 
-        return lookupResult.map(sendingUriLookup -> {
-            final String baseUrl = sendingUriLookup.contains("://") ? sendingUriLookup : "http://" + sendingUriLookup;
-            final UriComponentsBuilder uriBuilder = UriComponentsBuilder
-                    .fromUriString(baseUrl)
-                    .pathSegment("homeCommunityId", outboundRequestContext.homeCommunityId());
+        final String locationUid = context.retrieveLocationUid()
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "RetrieveLocationUID is required"
+                ));
 
-            outboundRequestContext.retrieveLocationUid().ifPresent(retrieveLocationUid ->
-                    uriBuilder.pathSegment("RetrieveLocationUID", retrieveLocationUid)
-            );
+        final UriComponentsBuilder builder =
+                UriComponentsBuilder.fromUri(gatewayEndpoint)
+                        .pathSegment(
+                                "homeCommunityId",
+                                encode(context.homeCommunityId()),
+                                "RetrieveLocationUID",
+                                encode(locationUid),
+                                "studies",
+                                encode(context.studyUid())
+                        );
 
-            uriBuilder.pathSegment("studies", outboundRequestContext.studyUid());
+        context.seriesUid().ifPresent(uid ->
+                builder.pathSegment("series", encode(uid))
+        );
 
-            outboundRequestContext.seriesUid().ifPresent(seriesUid ->
-                    uriBuilder.pathSegment("series", seriesUid)
-            );
-            outboundRequestContext.instanceUid().ifPresent(instanceUid ->
-                    uriBuilder.pathSegment("instances", instanceUid)
-            );
-            outboundRequestContext.retrieveUrl().ifPresent(url ->
-                    uriBuilder.queryParam("RetrieveUrl", url)
-            );
+        context.instanceUid().ifPresent(uid ->
+                builder.pathSegment("instances", encode(uid))
+        );
 
-            final URI uri = uriBuilder.build().encode().toUri();
+        // Preserve all original query parameters, including RetrieveURL.
+        final String rawQuery = context.request().getQueryString();
 
-            return PreparedRequest.get(uri);
-        });
+        if (rawQuery != null && !rawQuery.isEmpty()) {
+            builder.query(rawQuery);
+        }
+
+        final URI targetUri = builder.build(true).toUri();
+
+        return Optional.of(
+                PreparedRequest.get(
+                        targetUri,
+                        RequestForwarding.copyDicomHeaders(context.request())
+                )
+        );
+    }
+
+    private String encode(final String value) {
+        return UriUtils.encodePathSegment(
+                value,
+                StandardCharsets.UTF_8
+        );
     }
 }

@@ -3,135 +3,221 @@ package eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.config;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.impl.classic.HttpClients;
 import org.apache.hc.client5.http.impl.io.PoolingHttpClientConnectionManagerBuilder;
-import org.apache.hc.client5.http.ssl.SSLConnectionSocketFactoryBuilder;
+import org.apache.hc.client5.http.ssl.ClientTlsStrategyBuilder;
+import org.apache.hc.client5.http.ssl.DefaultHostnameVerifier;
+import org.apache.hc.client5.http.ssl.HostnameVerificationPolicy;
+import org.apache.hc.core5.http.ssl.TLS;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.io.Resource;
 import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
+import org.springframework.util.StringUtils;
 
+import javax.net.ssl.KeyManager;
+import javax.net.ssl.KeyManagerFactory;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.TrustManager;
 import javax.net.ssl.TrustManagerFactory;
-import javax.net.ssl.X509TrustManager;
+
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.KeyStore;
-import java.security.cert.CertificateException;
-import java.security.cert.X509Certificate;
-import java.util.ArrayList;
+import java.security.SecureRandom;
+import java.security.cert.Certificate;
+import java.security.cert.CertificateFactory;
 import java.util.Arrays;
-import java.util.List;
+import java.util.Collection;
 
 @Configuration
 public class OutboundHttpClientConfig {
 
-    @Value("${server.ssl.trust-store}")
-    private Resource trustStoreResource;
+    private final String gatewayMode;
+    private final String caCertificatePath;
+    private final String clientKeyStorePath;
+    private final String clientKeyStorePasswordFile;
 
-    @Value("${server.ssl.trust-store-password}")
-    private String trustStorePassword;
+    public OutboundHttpClientConfig(
+            @Value("${gateway.mode:initiating}")
+            String gatewayMode,
 
-    @Value("${server.ssl.trust-store-type:PKCS12}")
-    private String trustStoreType;
+            @Value("${gateway.outbound.tls.ca-certificate:}")
+            String caCertificatePath,
+
+            @Value("${gateway.outbound.tls.key-store:}")
+            String clientKeyStorePath,
+
+            @Value("${gateway.outbound.tls.key-store-password-file:}")
+            String clientKeyStorePasswordFile
+    ) {
+        this.gatewayMode = gatewayMode;
+        this.caCertificatePath = caCertificatePath;
+        this.clientKeyStorePath = clientKeyStorePath;
+        this.clientKeyStorePasswordFile = clientKeyStorePasswordFile;
+    }
 
     @Bean
-    public HttpComponentsClientHttpRequestFactory outboundRequestFactory() throws Exception {
-        var sslContext = buildSslContext();
+    public HttpComponentsClientHttpRequestFactory outboundRequestFactory()
+            throws Exception {
 
-        var socketFactory = SSLConnectionSocketFactoryBuilder.create()
+        validateConfiguration();
+
+        SSLContext sslContext = buildSslContext();
+
+        var tlsStrategy = ClientTlsStrategyBuilder.create()
                 .setSslContext(sslContext)
-                .build();
+                .setTlsVersions(TLS.V_1_2, TLS.V_1_3)
+                .setHostnameVerifier(new DefaultHostnameVerifier())
+                .setHostVerificationPolicy(HostnameVerificationPolicy.BOTH)
+                .buildClassic();
 
-        var connectionManager = PoolingHttpClientConnectionManagerBuilder.create()
-                .setSSLSocketFactory(socketFactory)
-                .build();
+        var connectionManager =
+                PoolingHttpClientConnectionManagerBuilder.create()
+                        .setTlsSocketStrategy(tlsStrategy)
+                        .build();
 
         CloseableHttpClient httpClient = HttpClients.custom()
                 .setConnectionManager(connectionManager)
+                .disableRedirectHandling()
                 .build();
 
         return new HttpComponentsClientHttpRequestFactory(httpClient);
     }
 
-    private SSLContext buildSslContext() throws Exception {
-        // Load the custom truststore
-        var customTrustStore = KeyStore.getInstance(trustStoreType);
-        try (var is = trustStoreResource.getInputStream()) {
-            customTrustStore.load(is, trustStorePassword.toCharArray());
+    private void validateConfiguration() {
+
+        boolean hasCa = StringUtils.hasText(caCertificatePath);
+        boolean hasKeyStore = StringUtils.hasText(clientKeyStorePath);
+        boolean hasPassword = StringUtils.hasText(clientKeyStorePasswordFile);
+
+        // This PoC requires mTLS for IRG -> DICOM Proxy.
+        if ("responding".equalsIgnoreCase(gatewayMode)
+                && (!hasCa || !hasKeyStore || !hasPassword)) {
+
+            throw new IllegalStateException(
+                    "Responding Gateway requires outbound mTLS: "
+                    + "CA certificate, client keystore and password file"
+            );
         }
 
-        var customTmf = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
-        customTmf.init(customTrustStore);
+        // Also reject incomplete configurations in other modes.
+        if (hasKeyStore != hasPassword) {
+            throw new IllegalStateException(
+                    "Client keystore and password file must be configured together"
+            );
+        }
+    }
 
-        // Load the JVM default truststore (contains Let's Encrypt and other public CAs)
-        var defaultTmf = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
-        defaultTmf.init((KeyStore) null);
+    private SSLContext buildSslContext() throws Exception {
 
-        // Combine both into a composite trust manager
-        var compositeTrustManager = new CompositeX509TrustManager(
-                getX509TrustManagers(defaultTmf),
-                getX509TrustManagers(customTmf)
+        TrustManager[] trustManagers = loadTrustManagers();
+        KeyManager[] keyManagers = loadKeyManagers();
+
+        SSLContext sslContext = SSLContext.getInstance("TLS");
+
+        sslContext.init(
+                keyManagers,
+                trustManagers,
+                new SecureRandom()
         );
 
-        var sslContext = SSLContext.getInstance("TLS");
-        sslContext.init(null, new TrustManager[]{compositeTrustManager}, null);
         return sslContext;
     }
 
-    private List<X509TrustManager> getX509TrustManagers(TrustManagerFactory tmf) {
-        List<X509TrustManager> managers = new ArrayList<>();
-        for (TrustManager tm : tmf.getTrustManagers()) {
-            if (tm instanceof X509TrustManager x509) {
-                managers.add(x509);
-            }
+    private TrustManager[] loadTrustManagers() throws Exception {
+
+        TrustManagerFactory factory =
+                TrustManagerFactory.getInstance(
+                        TrustManagerFactory.getDefaultAlgorithm()
+                );
+
+        // IIG: fall back to JVM truststore if no custom CA is set.
+        if (!StringUtils.hasText(caCertificatePath)) {
+            factory.init((KeyStore) null);
+            return factory.getTrustManagers();
         }
-        return managers;
+
+        KeyStore trustStore = KeyStore.getInstance("PKCS12");
+        trustStore.load(null, null);
+
+        CertificateFactory certificateFactory =
+                CertificateFactory.getInstance("X.509");
+
+        Collection<? extends Certificate> certificates;
+
+        try (InputStream input = Files.newInputStream(
+                Path.of(caCertificatePath))) {
+
+            certificates = certificateFactory.generateCertificates(input);
+        }
+
+        if (certificates.isEmpty()) {
+            throw new IllegalStateException(
+                    "No certificates found in outbound CA file"
+            );
+        }
+
+        int index = 0;
+
+        for (Certificate certificate : certificates) {
+            trustStore.setCertificateEntry(
+                    "trusted-ca-" + index++,
+                    certificate
+            );
+        }
+
+        factory.init(trustStore);
+
+        return factory.getTrustManagers();
     }
 
-    private static class CompositeX509TrustManager implements X509TrustManager {
-        private final List<X509TrustManager> trustManagers;
+    private KeyManager[] loadKeyManagers() throws Exception {
 
-        CompositeX509TrustManager(List<X509TrustManager>... managerLists) {
-            this.trustManagers = new ArrayList<>();
-            for (var list : managerLists) {
-                this.trustManagers.addAll(list);
-            }
+        if (!StringUtils.hasText(clientKeyStorePath)) {
+            return null;
         }
 
-        @Override
-        public void checkClientTrusted(X509Certificate[] chain, String authType) throws CertificateException {
-            CertificateException last = null;
-            for (X509TrustManager tm : trustManagers) {
-                try {
-                    tm.checkClientTrusted(chain, authType);
-                    return;
-                } catch (CertificateException e) {
-                    last = e;
-                }
-            }
-            throw last;
+        String passwordText = Files.readString(
+                Path.of(clientKeyStorePasswordFile),
+                StandardCharsets.UTF_8
+        ).replaceFirst("\\r?\\n$", "");
+
+        if (passwordText.isEmpty()) {
+            throw new IllegalStateException(
+                    "Outbound PKCS12 password is empty"
+            );
         }
 
-        @Override
-        public void checkServerTrusted(X509Certificate[] chain, String authType) throws CertificateException {
-            CertificateException last = null;
-            for (X509TrustManager tm : trustManagers) {
-                try {
-                    tm.checkServerTrusted(chain, authType);
-                    return;
-                } catch (CertificateException e) {
-                    last = e;
-                }
-            }
-            throw last;
-        }
+        char[] password = passwordText.toCharArray();
 
-        @Override
-        public X509Certificate[] getAcceptedIssuers() {
-            List<X509Certificate> certs = new ArrayList<>();
-            for (X509TrustManager tm : trustManagers) {
-                certs.addAll(Arrays.asList(tm.getAcceptedIssuers()));
+        try {
+            KeyStore keyStore = KeyStore.getInstance("PKCS12");
+
+            try (InputStream input = Files.newInputStream(
+                    Path.of(clientKeyStorePath))) {
+
+                keyStore.load(input, password);
             }
-            return certs.toArray(new X509Certificate[0]);
+
+            if (keyStore.size() == 0) {
+                throw new IllegalStateException(
+                        "Outbound client keystore is empty"
+                );
+            }
+
+            KeyManagerFactory factory =
+                    KeyManagerFactory.getInstance(
+                            KeyManagerFactory.getDefaultAlgorithm()
+                    );
+
+            factory.init(keyStore, password);
+
+            return factory.getKeyManagers();
+
+        } finally {
+            Arrays.fill(password, '\0');
         }
     }
 }
