@@ -6,6 +6,8 @@ server:
     client-auth: need
 
 gateway:
+  inbound:
+    allowed-client-sha256: 0afbb36a8213ebafcccc3196b992bb096143752bb4fbf326bf81836532156da6 #FINGERPRINT_REAL_DEL_IIG
   routing:
     local-community-id: "1.2.3"
     communities: {}
