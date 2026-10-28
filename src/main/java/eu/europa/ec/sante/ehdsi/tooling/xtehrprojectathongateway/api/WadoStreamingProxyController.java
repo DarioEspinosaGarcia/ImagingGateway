@@ -81,7 +81,14 @@ public class WadoStreamingProxyController {
         final PreparedRequest outboundRequest = outboundRequestBuilder.build(context)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Unable to resolve target URI"));
 
-        LOGGER.info("Outbound streaming WADO request [{}]", outboundRequest);
+        if (!"https".equalsIgnoreCase(outboundRequest.uri().getScheme())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_GATEWAY,
+                    "Outbound WADO requests must use HTTPS"
+            );
+        }
+        
+                LOGGER.info("Outbound streaming WADO request [{}]", outboundRequest);
 
         return restClient
                 .method(outboundRequest.method())

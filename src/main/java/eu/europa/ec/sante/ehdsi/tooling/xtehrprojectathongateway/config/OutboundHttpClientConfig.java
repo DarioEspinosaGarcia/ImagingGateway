@@ -92,20 +92,13 @@ public class OutboundHttpClientConfig {
         boolean hasKeyStore = StringUtils.hasText(clientKeyStorePath);
         boolean hasPassword = StringUtils.hasText(clientKeyStorePasswordFile);
 
-        // This PoC requires mTLS for IRG -> DICOM Proxy.
-        if ("responding".equalsIgnoreCase(gatewayMode)
-                && (!hasCa || !hasKeyStore || !hasPassword)) {
-
+        // Both gateways require outbound mTLS.
+        // IIG -> IRG: RAD-160
+        // IRG -> DICOM Proxy: RAD-107
+        if (!hasCa || !hasKeyStore || !hasPassword) {
             throw new IllegalStateException(
-                    "Responding Gateway requires outbound mTLS: "
+                    "Gateway [" + gatewayMode + "] requires outbound mTLS: "
                     + "CA certificate, client keystore and password file"
-            );
-        }
-
-        // Also reject incomplete configurations in other modes.
-        if (hasKeyStore != hasPassword) {
-            throw new IllegalStateException(
-                    "Client keystore and password file must be configured together"
             );
         }
     }
@@ -135,8 +128,9 @@ public class OutboundHttpClientConfig {
 
         // IIG: fall back to JVM truststore if no custom CA is set.
         if (!StringUtils.hasText(caCertificatePath)) {
-            factory.init((KeyStore) null);
-            return factory.getTrustManagers();
+            throw new IllegalStateException(
+                    "Outbound TLS CA certificate must be configured"
+            );
         }
 
         KeyStore trustStore = KeyStore.getInstance("PKCS12");
@@ -176,7 +170,9 @@ public class OutboundHttpClientConfig {
     private KeyManager[] loadKeyManagers() throws Exception {
 
         if (!StringUtils.hasText(clientKeyStorePath)) {
-            return null;
+            throw new IllegalStateException(
+                    "Outbound TLS client keystore must be configured"
+            );
         }
 
         String passwordText = Files.readString(

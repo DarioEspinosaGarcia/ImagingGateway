@@ -78,6 +78,14 @@ public class WadoProxyController {
 
         final PreparedRequest outboundRequest = outboundRequestBuilder.build(context)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Unable to resolve target URI"));
+        
+        if (!"https".equalsIgnoreCase(outboundRequest.uri().getScheme())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_GATEWAY,
+                    "Outbound WADO requests must use HTTPS"
+            );
+        }
+
 
         LOGGER.info("Outbound WADO request [{}]", outboundRequest);
 
