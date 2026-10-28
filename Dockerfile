@@ -12,6 +12,6 @@ FROM eclipse-temurin:21-jre-alpine
 
 COPY --from=builder /usr/src/app/target/*.jar /xt-ehr-projectathon-gateway.jar
 
-EXPOSE 8080
+EXPOSE 8443
 
 ENTRYPOINT ["java", "-jar", "/xt-ehr-projectathon-gateway.jar"]

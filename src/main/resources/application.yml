@@ -1,53 +1,22 @@
 spring:
   mvc:
     log-request-details: true
-server:
-    port: 8443
-    http:
-        port: 8080
-    ssl:
-        enabled: true
-        key-store: classpath:gateway-keystore.p12
-        key-store-type: PKCS12
-        key-store-password: changeit
-        key-alias: gateway
-        trust-store: classpath:gateway-truststore.p12
-        trust-store-type: PKCS12
-        trust-store-password: changeit
-gateway:
-    mode: initiating
-    addressing_mode: RETRIEVE_LOCATION_URL
-  # No auth
-    upstream:
-      auth:
-        type: NONE
-  # Basic auth
-  #    upstream:
-  #      auth:
-  #        type: BASIC
-  #        username: orthanc
-  #        password: orthanc
 
-  # Bearer token
-#    upstream:
-#      auth:
-#        type: BEARER
-#        token: eyJhbGciOixxxx
+server:
+  port: 8443
+  ssl:
+    enabled: true
+    enabled-protocols:
+      - TLSv1.2
+      - TLSv1.3
+
+gateway:
+  mode: initiating
+  addressing_mode: RETRIEVE_LOCATION_URL
+  upstream:
+    auth:
+      type: NONE
+
 logging:
   level:
     eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway: DEBUG
-    #org.apache.hc.client5.http: DEBUG
-    #org.apache.hc.client5.http.wire: DEBUG
-#    reactor.netty.http.client: DEBUG
-#    org.springframework.web.servlet.DispatcherServlet: DEBUG
-#    org.springframework.web: DEBUG
-#    org.springframework.web.filter.CommonsRequestLoggingFilter: DEBUG
-#    org.springframework.web.client.RestClient: DEBUG
-#    org.springframework.http.client: DEBUG
-#    jdk.httpclient.HttpClient: DEBUG
-hapi:
-    fhir:
-        version: R4
-        rest:
-        server:
-            path: /fhir/*

@@ -1,3 +1,10 @@
+server:
+  ssl:
+    certificate: file:/etc/imaginggateway/certs/irg-server.crt
+    certificate-private-key: file:/etc/imaginggateway/certs/irg-server.key
+    trust-certificate: file:/etc/imaginggateway/certs/gateway-root-ca.crt
+    client-auth: need
+
 gateway:
   routing:
     local-community-id: "1.2.3"
