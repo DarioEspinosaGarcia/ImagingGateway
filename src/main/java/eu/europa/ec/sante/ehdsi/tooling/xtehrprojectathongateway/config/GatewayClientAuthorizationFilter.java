@@ -36,7 +36,12 @@ public class GatewayClientAuthorizationFilter extends OncePerRequestFilter {
             @Value("${gateway.mode:initiating}") String gatewayMode,
             @Value("${gateway.inbound.allowed-client-sha256:}") String allowed
     ) {
-        enforceAuthorization = "responding".equalsIgnoreCase(gatewayMode);
+        enforceAuthorization = switch (gatewayMode.trim().toLowerCase(Locale.ROOT)) {
+            case "initiating", "responding" -> true;
+            default -> throw new IllegalStateException(
+                    "Unsupported gateway mode: " + gatewayMode
+            );
+        };
 
         allowedFingerprints = Arrays.stream(allowed.split(","))
                 .map(String::trim)
@@ -46,7 +51,7 @@ public class GatewayClientAuthorizationFilter extends OncePerRequestFilter {
 
         if (enforceAuthorization && allowedFingerprints.isEmpty()) {
             throw new IllegalStateException(
-                    "Responding Gateway requires an inbound client certificate allowlist"
+                    "Gateway [" + gatewayMode + "] requires an inbound client certificate allowlist"
             );
         }
 
@@ -104,7 +109,7 @@ public class GatewayClientAuthorizationFilter extends OncePerRequestFilter {
         if (!allowedFingerprints.contains(fingerprint)) {
             response.sendError(
                     HttpServletResponse.SC_FORBIDDEN,
-                    "Gateway certificate is not authorized"
+                    "Client certificate is not authorized"
             );
             return;
         }
