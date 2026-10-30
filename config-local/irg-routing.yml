@@ -6,6 +6,9 @@ server:
     client-auth: need
 
 gateway:
+  redirect:
+    max-hops: 3
+    allowed-origins: ""
   inbound:
     allowed-client-sha256: 0afbb36a8213ebafcccc3196b992bb096143752bb4fbf326bf81836532156da6 #FINGERPRINT_REAL_DEL_IIG
   routing:
@@ -15,7 +18,6 @@ gateway:
       "[1.2.840.9.10.11.12]":
         home-community-id: "1.2.3"
         endpoint: "https://dicom-proxy.medical-imaging-lab-es.com:8445/dicomweb"
-
   outbound:
     tls:
       ca-certificate: /etc/imaginggateway/certs/lab-root-ca.crt

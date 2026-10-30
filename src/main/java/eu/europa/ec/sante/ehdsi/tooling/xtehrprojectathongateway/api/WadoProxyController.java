@@ -2,45 +2,64 @@ package eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.api;
 
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.config.AddressingMode;
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.config.GatewayMode;
+import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.GatewayRedirectPolicy;
+import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.WadoRedirectExecutor;
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.OutboundRequestBuilder;
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.PreparedRequest;
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.lookup.OutboundRequestContext;
+
 import jakarta.servlet.http.HttpServletRequest;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.http.client.ClientHttpResponse;
 import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.io.IOException;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 
 @RestController
 @RequestMapping(value = {"/wado-no-stream", "/wado-rs-no-stream"})
 public class WadoProxyController {
-    private static final Logger LOGGER = LoggerFactory.getLogger(WadoProxyController.class);
+
+    private static final Logger LOGGER =
+            LoggerFactory.getLogger(WadoProxyController.class);
 
     private static final Set<String> HOP_BY_HOP = Set.of(
-            "connection", "keep-alive", "transfer-encoding",
-            "te", "trailer", "upgrade", "proxy-authorization", "proxy-authenticate"
+            "connection",
+            "keep-alive",
+            "transfer-encoding",
+            "te",
+            "trailer",
+            "upgrade",
+            "proxy-authorization",
+            "proxy-authenticate"
     );
 
-    private final RestClient restClient;
+    private final WadoRedirectExecutor redirectExecutor;
     private final GatewayMode gatewayMode;
     private final AddressingMode addressingMode;
     private final OutboundRequestBuilder outboundRequestBuilder;
 
-    public WadoProxyController(final RestClient.Builder builder, final HttpComponentsClientHttpRequestFactory outboundRequestFactory, final GatewayMode gatewayMode, final AddressingMode addressingMode, final OutboundRequestBuilder outboundRequestBuilder) {
-        restClient = builder
-                .requestFactory(outboundRequestFactory)
-                .build();
+    public WadoProxyController(
+            final RestClient.Builder builder,
+            final HttpComponentsClientHttpRequestFactory outboundRequestFactory,
+            final GatewayMode gatewayMode,
+            final AddressingMode addressingMode,
+            final OutboundRequestBuilder outboundRequestBuilder,
+            final GatewayRedirectPolicy redirectPolicy
+    ) {
+        this.redirectExecutor = new WadoRedirectExecutor(
+                builder.requestFactory(outboundRequestFactory).build(),
+                redirectPolicy
+        );
+
         this.gatewayMode = gatewayMode;
         this.addressingMode = addressingMode;
         this.outboundRequestBuilder = outboundRequestBuilder;
@@ -60,78 +79,101 @@ public class WadoProxyController {
             @PathVariable final String studyUid,
             @PathVariable final Optional<String> seriesUid,
             @PathVariable final Optional<String> instanceUid,
-            @RequestParam(name = "RetrieveURL", required = false) final Optional<String> retrieveUrl,
+            @RequestParam(name = "RetrieveURL", required = false)
+                final Optional<String> retrieveUrl,
             @RequestHeader final HttpHeaders incomingHeaders,
             final HttpServletRequest request
     ) {
-        final OutboundRequestContext context = new OutboundRequestContext(
-                gatewayMode,
-                addressingMode,
-                homeCommunityId,
-                retrieveLocationUid,
-                studyUid,
-                seriesUid,
-                instanceUid,
-                retrieveUrl,
-                request
-        );
 
-        final PreparedRequest outboundRequest = outboundRequestBuilder.build(context)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Unable to resolve target URI"));
-        
-        if (!"https".equalsIgnoreCase(outboundRequest.uri().getScheme())) {
+        // 1. Build the outbound XC-WADO request context.
+        final OutboundRequestContext context =
+                new OutboundRequestContext(
+                        gatewayMode,
+                        addressingMode,
+                        homeCommunityId,
+                        retrieveLocationUid,
+                        studyUid,
+                        seriesUid,
+                        instanceUid,
+                        retrieveUrl,
+                        request
+                );
+
+        // 2. Resolve the downstream gateway or IDS endpoint.
+        final PreparedRequest outboundRequest =
+                outboundRequestBuilder.build(context)
+                        .orElseThrow(() ->
+                                new ResponseStatusException(
+                                        HttpStatus.BAD_GATEWAY,
+                                        "Unable to resolve target URI"
+                                )
+                        );
+
+        // 3. Enforce HTTPS for the initial outbound request.
+        if (!"https".equalsIgnoreCase(
+                outboundRequest.uri().getScheme())) {
+
             throw new ResponseStatusException(
                     HttpStatus.BAD_GATEWAY,
                     "Outbound WADO requests must use HTTPS"
             );
         }
 
+        LOGGER.info(
+                "Outbound non-streaming WADO request mode={} method={}",
+                gatewayMode,
+                outboundRequest.method()
+        );
 
-        LOGGER.info("Outbound WADO request method={}",outboundRequest.method());
+        // 4. Execute the HTTP request with selective
+        // redirect handling.
+        return redirectExecutor.execute(
+                outboundRequest,
+                (req, res) -> {
 
-        return restClient
-                .method(outboundRequest.method())
-                .uri(outboundRequest.uri())
-                .headers(h -> {
-                    outboundRequest.headers().forEach((name, values) -> {
-                        if (!"host".equalsIgnoreCase(name)) {
-                            h.addAll(name, values);
+                    try {
+                        final HttpHeaders filtered = new HttpHeaders();
+
+                        res.getHeaders().forEach((name, values) -> {
+                            if (!HOP_BY_HOP.contains(
+                                    name.toLowerCase(Locale.ROOT))) {
+                                filtered.addAll(name, values);
+                            }
+                        });
+
+                        LOGGER.info(
+                                "wado_nonstream_response mode={} status={}",
+                                gatewayMode,
+                                res.getStatusCode().value()
+                        );
+
+                        // 5. Only a validated Gateway Bypass 307
+                        // reaches this branch.
+                        if (res.getStatusCode().value() == 307) {
+
+                            filtered.remove(HttpHeaders.CONTENT_TYPE);
+                            filtered.setContentLength(0);
+
+                            return ResponseEntity.status(
+                                            res.getStatusCode())
+                                    .headers(filtered)
+                                    .<byte[]>build();
                         }
-                    });
-                })
-                .exchange((req, res) -> {
-                    logExchange(req, res);
 
-                    final HttpHeaders filtered = new HttpHeaders();
+                        // 6. Conventional response: buffer the body.
+                        // This controller is intentionally non-streaming.
+                        final byte[] body =
+                                res.getBody().readAllBytes();
 
-                    res.getHeaders().forEach((name, values) -> {
-                        if (!HOP_BY_HOP.contains(name.toLowerCase())) {
-                            filtered.addAll(name, values);
-                        }
-                    });
-
-                    // D3: propagar la redireccion sin leer un cuerpo DICOM.
-                    if (res.getStatusCode().value() == 307) {
-                        filtered.remove(HttpHeaders.CONTENT_TYPE);
-                        filtered.setContentLength(0);
-
-                        return ResponseEntity.status(res.getStatusCode())
+                        return ResponseEntity.status(
+                                        res.getStatusCode())
                                 .headers(filtered)
-                                .<byte[]>build();
+                                .body(body);
+
+                    } finally {
+                        res.close();
                     }
-
-                    // Para las demas respuestas, conservar la lectura del cuerpo.
-                    final byte[] body = res.getBody().readAllBytes();
-
-                    return ResponseEntity.status(res.getStatusCode())
-                            .headers(filtered)
-                            .body(body);
-                });
+                }
+        );
     }
-    
-    private void logExchange(final HttpRequest req, final ClientHttpResponse res) throws IOException {
-        LOGGER.info(">>> OUT >>> {} {}", req.getMethod(), req.getURI());
-        LOGGER.info("<<< IN <<< {}", res.getStatusCode());
-    }
-
 }
