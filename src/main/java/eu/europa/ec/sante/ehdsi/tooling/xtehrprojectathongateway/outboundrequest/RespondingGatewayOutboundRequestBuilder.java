@@ -1,10 +1,10 @@
 package eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest;
-import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.security.ConsumerBindingSigner;
-import java.util.Collections;
 
+import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.security.ConsumerBindingSigner;
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.config.UpstreamAuthProperties;
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.lookup.OutboundRequestContext;
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.routing.RetrievalLocationResolver;
+
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
@@ -15,7 +15,7 @@ import org.springframework.web.util.UriUtils;
 
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
-import java.util.Optional;
+import java.util.Collections;
 
 @Component
 @ConditionalOnProperty(
@@ -37,7 +37,7 @@ public class RespondingGatewayOutboundRequestBuilder
     }
 
     @Override
-    public Optional<PreparedRequest> build(
+    public PreparedRequest build(
             final OutboundRequestContext context
     ) {
         final String locationUid = context.retrieveLocationUid()
@@ -104,9 +104,7 @@ public class RespondingGatewayOutboundRequestBuilder
                 
         upstreamAuthProperties.apply(headers);
 
-        return Optional.of(
-                PreparedRequest.get(targetUri, headers)
-        );
+        return PreparedRequest.get(targetUri, headers);
     }
 
     private String encode(final String value) {

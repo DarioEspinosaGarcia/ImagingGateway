@@ -1,6 +1,5 @@
 package eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.api;
 
-import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.config.AddressingMode;
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.config.GatewayMode;
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.GatewayRedirectPolicy;
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.WadoRedirectExecutor;
@@ -45,14 +44,12 @@ public class WadoStreamingProxyController {
 
     private final WadoRedirectExecutor redirectExecutor;
     private final GatewayMode gatewayMode;
-    private final AddressingMode addressingMode;
     private final OutboundRequestBuilder outboundRequestBuilder;
 
     public WadoStreamingProxyController(
             final RestClient.Builder builder,
             final HttpComponentsClientHttpRequestFactory outboundRequestFactory,
             final GatewayMode gatewayMode,
-            final AddressingMode addressingMode,
             final OutboundRequestBuilder outboundRequestBuilder,
             final GatewayRedirectPolicy redirectPolicy
     ) {
@@ -62,7 +59,6 @@ public class WadoStreamingProxyController {
         );
 
         this.gatewayMode = gatewayMode;
-        this.addressingMode = addressingMode;
         this.outboundRequestBuilder = outboundRequestBuilder;
     }
 
@@ -82,15 +78,12 @@ public class WadoStreamingProxyController {
             @PathVariable final Optional<String> instanceUid,
             @RequestParam(name = "RetrieveURL", required = false)
                 final Optional<String> retrieveUrl,
-            @RequestHeader final HttpHeaders incomingHeaders,
             final HttpServletRequest request
     ) {
 
         // 1. Build the outbound XC-WADO request context.
         final OutboundRequestContext context =
                 new OutboundRequestContext(
-                        gatewayMode,
-                        addressingMode,
                         homeCommunityId,
                         retrieveLocationUid,
                         studyUid,
@@ -101,14 +94,7 @@ public class WadoStreamingProxyController {
                 );
 
         // 2. Resolve the downstream gateway or IDS endpoint.
-        final PreparedRequest outboundRequest =
-                outboundRequestBuilder.build(context)
-                        .orElseThrow(() ->
-                                new ResponseStatusException(
-                                        HttpStatus.BAD_GATEWAY,
-                                        "Unable to resolve target URI"
-                                )
-                        );
+        final PreparedRequest outboundRequest = outboundRequestBuilder.build(context);
 
         // 3. Enforce HTTPS for the initial outbound request.
         if (!"https".equalsIgnoreCase(

@@ -2,8 +2,7 @@ package eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundreques
 
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.lookup.OutboundRequestContext;
 
-import java.util.Optional;
-
 public interface OutboundRequestBuilder {
-    Optional<PreparedRequest> build(OutboundRequestContext outboundRequestContext);
+
+    PreparedRequest build(OutboundRequestContext context);
 }

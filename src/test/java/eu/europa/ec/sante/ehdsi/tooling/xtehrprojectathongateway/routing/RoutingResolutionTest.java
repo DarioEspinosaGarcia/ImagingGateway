@@ -7,8 +7,6 @@ import static org.mockito.Mockito.when;
 import static org.mockito.Mockito.verify;
 import static org.mockito.ArgumentMatchers.same;
 
-import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.config.AddressingMode;
-import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.config.GatewayMode;
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.config.UpstreamAuthProperties;
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.InitiatingGatewayOutboundRequestBuilder;
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.RespondingGatewayOutboundRequestBuilder;
@@ -60,8 +58,6 @@ class RoutingResolutionTest {
             MockHttpServletRequest request
     ) {
         return new OutboundRequestContext(
-                GatewayMode.RESPONDING,
-                AddressingMode.RETRIEVE_LOCATION_URL,
                 HOME,
                 Optional.of(LOCATION),
                 STUDY,
@@ -83,8 +79,7 @@ class RoutingResolutionTest {
         );
 
         var result = respondingBuilder()
-                .build(context(Optional.empty(), request))
-                .orElseThrow();
+                .build(context(Optional.empty(), request));
 
         assertEquals(
                 SOURCE + "/studies/" + STUDY + "?quality=90",
@@ -107,8 +102,7 @@ class RoutingResolutionTest {
         );
 
         var result = respondingBuilder()
-                .build(context(Optional.of(SOURCE), request))
-                .orElseThrow();
+                .build(context(Optional.of(SOURCE), request));
 
         assertEquals(
                 SOURCE + "/studies/" + STUDY + "?quality=90",
@@ -182,8 +176,6 @@ class RoutingResolutionTest {
         );
 
         var context = new OutboundRequestContext(
-                GatewayMode.INITIATING,
-                AddressingMode.RETRIEVE_LOCATION_URL,
                 HOME,
                 Optional.of(LOCATION),
                 STUDY,
@@ -193,7 +185,7 @@ class RoutingResolutionTest {
                 request
         );
 
-        var result = builder.build(context).orElseThrow();
+        var result = builder.build(context);
 
         assertEquals(
                 "http://responding-gateway:8080/wado-rs"

@@ -13,7 +13,6 @@ import org.springframework.web.util.UriUtils;
 
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
-import java.util.Optional;
 
 @Component
 @ConditionalOnProperty(
@@ -36,7 +35,7 @@ public class InitiatingGatewayOutboundRequestBuilder
     }
 
     @Override
-    public Optional<PreparedRequest> build(
+    public PreparedRequest build(
             final OutboundRequestContext context
     ) {
         final URI gatewayEndpoint =
@@ -83,9 +82,7 @@ public class InitiatingGatewayOutboundRequestBuilder
             consumerBindingSigner.issue(context, headers)
         );
 
-        return Optional.of(
-            PreparedRequest.get(targetUri, headers)
-        );
+        return PreparedRequest.get(targetUri, headers);
     }
 
     private String encode(final String value) {
