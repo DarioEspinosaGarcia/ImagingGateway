@@ -1,9 +1,7 @@
 server:
   ssl:
-    key-store: classpath:gateway-keystore.p12
-    key-store-type: PKCS12
-    key-store-password: changeit
-    key-alias: gateway
+    certificate: file:/etc/imaginggateway/certs/iig-server.crt
+    certificate-private-key: file:/etc/imaginggateway/certs/iig-server.key
     trust-certificate: file:/etc/imaginggateway/certs/idc-root-ca.crt
     client-auth: need
 

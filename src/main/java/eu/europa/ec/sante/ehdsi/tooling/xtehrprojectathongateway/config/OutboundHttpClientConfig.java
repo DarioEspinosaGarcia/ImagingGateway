@@ -126,7 +126,6 @@ public class OutboundHttpClientConfig {
                         TrustManagerFactory.getDefaultAlgorithm()
                 );
 
-        // IIG: fall back to JVM truststore if no custom CA is set.
         if (!StringUtils.hasText(caCertificatePath)) {
             throw new IllegalStateException(
                     "Outbound TLS CA certificate must be configured"

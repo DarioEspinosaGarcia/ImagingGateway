@@ -2,7 +2,7 @@ package eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.RequestForwarding;
-import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.lookup.OutboundRequestContext;
+import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.OutboundRequestContext;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;

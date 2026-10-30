@@ -10,7 +10,7 @@ import static org.mockito.ArgumentMatchers.same;
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.config.UpstreamAuthProperties;
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.InitiatingGatewayOutboundRequestBuilder;
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.RespondingGatewayOutboundRequestBuilder;
-import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.lookup.OutboundRequestContext;
+import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.OutboundRequestContext;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;

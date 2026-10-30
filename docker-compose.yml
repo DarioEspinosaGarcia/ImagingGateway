@@ -8,14 +8,23 @@ services:
       JAVA_TOOL_OPTIONS: >-
         -Dgateway.mode=initiating
         -Xmx512m
-      GATEWAY_UPSTREAM_AUTH_TYPE: NONE
       SPRING_CONFIG_IMPORT: "file:/etc/imaginggateway/routing.yml"
     volumes:
       - ./config-local/iig-routing.yml:/etc/imaginggateway/routing.yml:ro
+
+      # Certificado servidor HTTPS del IIG
+      - C:/certs/gateways/iig-server/iig-server.crt:/etc/imaginggateway/certs/iig-server.crt:ro
+      - C:/certs/gateways/iig-server/iig-server.key:/etc/imaginggateway/certs/iig-server.key:ro
+
+      # CA de confianza para los certificados de los IDC entrantes
+      - C:/certs/idc/ca/idc-root-ca.crt:/etc/imaginggateway/certs/idc-root-ca.crt:ro
+
+      # Certificado cliente saliente IIG -> IRG
       - C:/certs/gateways/ca/gateway-root-ca.crt:/etc/imaginggateway/certs/gateway-root-ca.crt:ro
       - C:/certs/gateways/iig/iig.p12:/etc/imaginggateway/certs/iig.p12:ro
       - C:/certs/gateways/iig/iig.pass:/etc/imaginggateway/certs/iig.pass:ro
-      - C:/certs/idc/ca/idc-root-ca.crt:/etc/imaginggateway/certs/idc-root-ca.crt:ro
+
+      # Clave privada utilizada para firmar el IDC Binding
       - C:/certs/binding/iig-binding.key:/etc/imaginggateway/certs/iig-binding.key:ro
     networks:
       - xt-ehr-projectathon-gateway-network
@@ -29,8 +38,7 @@ services:
       JAVA_TOOL_OPTIONS: >-
         -Dgateway.mode=responding
         -Xmx512m
-      GATEWAY_UPSTREAM_AUTH_TYPE: NONE
-      SPRING_CONFIG_IMPORT: "file:/etc/imaginggateway/routing.yml" 
+      SPRING_CONFIG_IMPORT: "file:/etc/imaginggateway/routing.yml"
     volumes:
       - ./config-local/irg-routing.yml:/etc/imaginggateway/routing.yml:ro
       - C:/certs/server/lab-root-ca.crt:/etc/imaginggateway/certs/lab-root-ca.crt:ro

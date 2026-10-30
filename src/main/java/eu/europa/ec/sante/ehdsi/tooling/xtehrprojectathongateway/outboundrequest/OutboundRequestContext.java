@@ -1,4 +1,4 @@
-package eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.lookup;
+package eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest;
 
 import jakarta.servlet.http.HttpServletRequest;
 

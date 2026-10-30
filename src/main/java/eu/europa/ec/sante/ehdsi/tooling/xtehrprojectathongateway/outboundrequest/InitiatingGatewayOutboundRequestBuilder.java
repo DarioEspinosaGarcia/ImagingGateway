@@ -2,7 +2,7 @@ package eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundreques
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.security.ConsumerBindingSigner;
 import org.springframework.http.HttpHeaders;
 
-import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.lookup.OutboundRequestContext;
+import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.OutboundRequestContext;
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.routing.CommunityResolver;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpStatus;

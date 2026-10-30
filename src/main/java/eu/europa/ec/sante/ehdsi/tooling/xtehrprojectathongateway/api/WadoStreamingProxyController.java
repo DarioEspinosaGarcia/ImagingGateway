@@ -5,7 +5,7 @@ import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.WadoRedirectExecutor;
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.OutboundRequestBuilder;
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.PreparedRequest;
-import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.lookup.OutboundRequestContext;
+import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.OutboundRequestContext;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -25,7 +25,7 @@ import java.util.Optional;
 import java.util.Set;
 
 @RestController
-@RequestMapping(value = {"/wado", "/wado-rs"})
+@RequestMapping("/wado-rs")
 public class WadoStreamingProxyController {
 
     private static final Logger LOGGER =
@@ -63,9 +63,6 @@ public class WadoStreamingProxyController {
     }
 
     @GetMapping(value = {
-            "/homeCommunityId/{homeCommunityId}/studies/{studyUid}",
-            "/homeCommunityId/{homeCommunityId}/studies/{studyUid}/series/{seriesUid}",
-            "/homeCommunityId/{homeCommunityId}/studies/{studyUid}/series/{seriesUid}/instances/{instanceUid}",
             "/homeCommunityId/{homeCommunityId}/RetrieveLocationUID/{retrieveLocationUid}/studies/{studyUid}",
             "/homeCommunityId/{homeCommunityId}/RetrieveLocationUID/{retrieveLocationUid}/studies/{studyUid}/series/{seriesUid}",
             "/homeCommunityId/{homeCommunityId}/RetrieveLocationUID/{retrieveLocationUid}/studies/{studyUid}/series/{seriesUid}/instances/{instanceUid}"

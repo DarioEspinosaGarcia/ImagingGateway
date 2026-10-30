@@ -29,19 +29,19 @@ public class GatewayClientAuthorizationFilter extends OncePerRequestFilter {
     private static final String CLIENT_CERT_ATTRIBUTE =
             "jakarta.servlet.request.X509Certificate";
 
-    private final boolean enforceAuthorization;
     private final Set<String> allowedFingerprints;
 
     public GatewayClientAuthorizationFilter(
             @Value("${gateway.mode:initiating}") String gatewayMode,
             @Value("${gateway.inbound.allowed-client-sha256:}") String allowed
     ) {
-        enforceAuthorization = switch (gatewayMode.trim().toLowerCase(Locale.ROOT)) {
-            case "initiating", "responding" -> true;
-            default -> throw new IllegalStateException(
+        final String mode = gatewayMode.trim().toLowerCase(Locale.ROOT);
+
+        if (!mode.equals("initiating") && !mode.equals("responding")) {
+            throw new IllegalStateException(
                     "Unsupported gateway mode: " + gatewayMode
             );
-        };
+        }
 
         allowedFingerprints = Arrays.stream(allowed.split(","))
                 .map(String::trim)
@@ -49,7 +49,7 @@ public class GatewayClientAuthorizationFilter extends OncePerRequestFilter {
                 .filter(value -> !value.isEmpty())
                 .collect(Collectors.toUnmodifiableSet());
 
-        if (enforceAuthorization && allowedFingerprints.isEmpty()) {
+        if (allowedFingerprints.isEmpty()) {
             throw new IllegalStateException(
                     "Gateway [" + gatewayMode + "] requires an inbound client certificate allowlist"
             );
@@ -71,10 +71,6 @@ public class GatewayClientAuthorizationFilter extends OncePerRequestFilter {
             FilterChain filterChain
     ) throws ServletException, IOException {
 
-        if (!enforceAuthorization) {
-            filterChain.doFilter(request, response);
-            return;
-        }
 
         Object attribute = request.getAttribute(CLIENT_CERT_ATTRIBUTE);
 
