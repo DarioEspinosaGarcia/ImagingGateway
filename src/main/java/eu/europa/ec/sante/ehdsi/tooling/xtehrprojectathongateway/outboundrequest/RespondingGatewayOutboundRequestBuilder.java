@@ -1,4 +1,6 @@
 package eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest;
+import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.security.ConsumerBindingSigner;
+import java.util.Collections;
 
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.config.UpstreamAuthProperties;
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.lookup.OutboundRequestContext;
@@ -80,7 +82,26 @@ public class RespondingGatewayOutboundRequestBuilder
 
         final HttpHeaders headers =
                 RequestForwarding.copyDicomHeaders(context.request());
+        
+        var bindingValues = Collections.list(context.request().getHeaders(ConsumerBindingSigner.HEADER));
 
+        if (bindingValues.size() > 1) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Multiple IDC binding headers are not allowed"
+            );
+        }
+
+        if (!bindingValues.isEmpty()) {
+            String binding = bindingValues.getFirst();
+
+            if (binding.length() > 4096 || !binding.matches("[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+")) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Invalid IDC binding header");
+            }
+
+            headers.set(ConsumerBindingSigner.HEADER, binding);
+        }        
+                
         upstreamAuthProperties.apply(headers);
 
         return Optional.of(

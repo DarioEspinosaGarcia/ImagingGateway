@@ -1,4 +1,6 @@
 package eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest;
+import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.security.ConsumerBindingSigner;
+import org.springframework.http.HttpHeaders;
 
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.lookup.OutboundRequestContext;
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.routing.CommunityResolver;
@@ -23,11 +25,14 @@ public class InitiatingGatewayOutboundRequestBuilder
         implements OutboundRequestBuilder {
 
     private final CommunityResolver communityResolver;
+    private final ConsumerBindingSigner consumerBindingSigner;
 
     public InitiatingGatewayOutboundRequestBuilder(
-            final CommunityResolver communityResolver
+        final CommunityResolver communityResolver,
+        final ConsumerBindingSigner consumerBindingSigner
     ) {
         this.communityResolver = communityResolver;
+        this.consumerBindingSigner = consumerBindingSigner;
     }
 
     @Override
@@ -71,11 +76,15 @@ public class InitiatingGatewayOutboundRequestBuilder
 
         final URI targetUri = builder.build(true).toUri();
 
+        final HttpHeaders headers = RequestForwarding.copyDicomHeaders(context.request());
+
+        headers.set(
+            ConsumerBindingSigner.HEADER,
+            consumerBindingSigner.issue(context, headers)
+        );
+
         return Optional.of(
-                PreparedRequest.get(
-                        targetUri,
-                        RequestForwarding.copyDicomHeaders(context.request())
-                )
+            PreparedRequest.get(targetUri, headers)
         );
     }
 

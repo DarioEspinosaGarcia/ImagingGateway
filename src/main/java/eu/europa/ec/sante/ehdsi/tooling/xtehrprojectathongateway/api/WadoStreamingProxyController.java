@@ -88,7 +88,7 @@ public class WadoStreamingProxyController {
             );
         }
         
-                LOGGER.info("Outbound streaming WADO request [{}]", outboundRequest);
+                LOGGER.info("Outbound streaming WADO request method={}",outboundRequest.method());
 
         return restClient
                 .method(outboundRequest.method())
@@ -123,9 +123,7 @@ public class WadoStreamingProxyController {
 
     private void logExchange(final HttpRequest req, final ClientHttpResponse res) throws IOException {
         LOGGER.info(">>> OUT >>> {} {}", req.getMethod(), req.getURI());
-        LOGGER.debug(">>> OUT >>> Headers: {}", req.getHeaders());
         LOGGER.info("<<< IN <<< {}", res.getStatusCode());
-        LOGGER.debug("<<< IN <<< Headers: {}", res.getHeaders());
     }
 
 }

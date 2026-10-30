@@ -1,4 +1,11 @@
 package eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.routing;
+import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.security.ConsumerBindingSigner;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
+import static org.mockito.ArgumentMatchers.same;
 
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.config.AddressingMode;
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.config.GatewayMode;
@@ -162,8 +169,16 @@ class RoutingResolutionTest {
                 "multipart/related; type=application/dicom"
         );
 
+        var bindingSigner = mock(ConsumerBindingSigner.class);
+
+        when(bindingSigner.issue(
+                any(OutboundRequestContext.class),
+                any(HttpHeaders.class)
+        )).thenReturn("test-idc-binding");
+
         var builder = new InitiatingGatewayOutboundRequestBuilder(
-                new ConfiguredCommunityResolver(properties())
+                new ConfiguredCommunityResolver(properties()),
+                bindingSigner
         );
 
         var context = new OutboundRequestContext(
@@ -194,5 +209,16 @@ class RoutingResolutionTest {
                 "multipart/related; type=application/dicom",
                 result.headers().getFirst(HttpHeaders.ACCEPT)
         );
+
+        assertEquals(
+                "test-idc-binding",
+                result.headers().getFirst(ConsumerBindingSigner.HEADER)
+        );
+
+        verify(bindingSigner).issue(
+                same(context),
+                any(HttpHeaders.class)
+        );
+
     }
 }

@@ -16,6 +16,7 @@ services:
       - C:/certs/gateways/iig/iig.p12:/etc/imaginggateway/certs/iig.p12:ro
       - C:/certs/gateways/iig/iig.pass:/etc/imaginggateway/certs/iig.pass:ro
       - C:/certs/idc/ca/idc-root-ca.crt:/etc/imaginggateway/certs/idc-root-ca.crt:ro
+      - C:/certs/binding/iig-binding.key:/etc/imaginggateway/certs/iig-binding.key:ro
     networks:
       - xt-ehr-projectathon-gateway-network
 
