@@ -101,15 +101,31 @@ public class WadoProxyController {
                 })
                 .exchange((req, res) -> {
                     logExchange(req, res);
+
                     final HttpHeaders filtered = new HttpHeaders();
+
                     res.getHeaders().forEach((name, values) -> {
                         if (!HOP_BY_HOP.contains(name.toLowerCase())) {
                             filtered.addAll(name, values);
                         }
                     });
+
+                    // D3: propagar la redireccion sin leer un cuerpo DICOM.
+                    if (res.getStatusCode().value() == 307) {
+                        filtered.remove(HttpHeaders.CONTENT_TYPE);
+                        filtered.setContentLength(0);
+
+                        return ResponseEntity.status(res.getStatusCode())
+                                .headers(filtered)
+                                .<byte[]>build();
+                    }
+
+                    // Para las demas respuestas, conservar la lectura del cuerpo.
+                    final byte[] body = res.getBody().readAllBytes();
+
                     return ResponseEntity.status(res.getStatusCode())
                             .headers(filtered)
-                            .body(res.getBody().readAllBytes());
+                            .body(body);
                 });
     }
     

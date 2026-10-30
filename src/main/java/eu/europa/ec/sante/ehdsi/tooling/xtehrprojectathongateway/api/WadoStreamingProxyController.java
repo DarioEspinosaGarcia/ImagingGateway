@@ -107,6 +107,22 @@ public class WadoStreamingProxyController {
                             filtered.addAll(name, values);
                         }
                     });
+
+                    if (res.getStatusCode().value() == 307) {
+                        try {
+                            logExchange(req, res);
+
+                            filtered.remove(HttpHeaders.CONTENT_TYPE);
+                            filtered.setContentLength(0);
+
+                            return ResponseEntity.status(res.getStatusCode())
+                                    .headers(filtered)
+                                    .<StreamingResponseBody>build();
+                        } finally {
+                            res.close();
+                        }
+                    }
+
                     final StreamingResponseBody body = out -> {
                         try {
                             res.getBody().transferTo(out);

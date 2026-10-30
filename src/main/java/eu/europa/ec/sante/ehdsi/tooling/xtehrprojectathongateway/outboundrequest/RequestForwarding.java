@@ -19,7 +19,7 @@ public final class RequestForwarding {
         final HttpHeaders headers = new HttpHeaders();
 
         // Mandatory values to preserve for XC-WADO.
-        for (String name : new String[]{"Accept", "MediaType"}) {
+        for (String name : new String[]{"Accept", "MediaType", "Prefer"}) {
             Collections.list(request.getHeaders(name))
                     .forEach(value -> headers.add(name, value));
         }
