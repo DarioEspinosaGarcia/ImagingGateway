@@ -1,0 +1,44 @@
+
+# ============================================================
+# ImagingGateway - Docker build context
+# ============================================================
+
+# Exclude everything by default
+**
+
+# Required Docker build files
+!Dockerfile
+!pom.xml
+
+# Maven application sources and resources
+!src/
+!src/**
+
+# ============================================================
+# Defense in depth: exclude sensitive files even under src/
+# ============================================================
+
+**/certs
+**/secrets
+
+**/.env
+**/.env.*
+
+**/*.key
+**/*.pem
+**/*.p12
+**/*.pfx
+**/*.jks
+**/*.keystore
+**/*.truststore
+**/*.p8
+**/*.pk8
+
+**/*.crt
+**/*.cer
+
+**/*.pass
+**/*.password
+
+**/id_rsa
+**/id_ed25519
