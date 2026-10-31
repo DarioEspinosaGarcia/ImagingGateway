@@ -10,8 +10,8 @@ RUN mvn package -DskipTests
 
 FROM eclipse-temurin:21-jre-alpine
 
-COPY --from=builder /usr/src/app/target/*.jar /xt-ehr-projectathon-gateway.jar
+COPY --from=builder /usr/src/app/target/*.jar /imaging-gateway.jar
 
 EXPOSE 8443
 
-ENTRYPOINT ["java", "-jar", "/xt-ehr-projectathon-gateway.jar"]
+ENTRYPOINT ["java", "-jar", "/imaging-gateway.jar"]

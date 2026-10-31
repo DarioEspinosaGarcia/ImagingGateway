@@ -3,13 +3,13 @@
 	xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
 	<modelVersion>4.0.0</modelVersion>
 
-	<groupId>eu.europa.ec.sante.ehdsi.tooling</groupId>
-	<artifactId>xt-ehr-projectathon-gateway</artifactId>
-	<version>0.0.1-SNAPSHOT</version>
+	<groupId>org.medicalimaginglab</groupId>
+	<artifactId>imaging-gateway</artifactId>
+	<version>1.0.0</version>
 	<packaging>jar</packaging>
 
-	<name>XT-EHR projectathon gateway</name>
-	<description>A temporary XT-EHR projectathon gateway that mimics the openNCP gateway capabilities</description>
+	<name>Imaging Gateway</name>
+	<description>Proof-of-concept imaging gateway supporting IHE XC-WADO, DICOMweb retrieval and experimental secure gateway bypass.</description>
 
 	<parent>
 		<groupId>org.springframework.boot</groupId>
