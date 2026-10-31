@@ -10,7 +10,7 @@ gateway:
     max-hops: 3
     allowed-origins: ""
   inbound:
-    allowed-client-sha256: 4E:FE:2F:57:63:31:EE:7F:2D:EF:C4:87:C6:E7:96:B4:58:36:7D:45:5D:F2:04:5F:A6:1A:97:98:AE:BC:84:5F # SHA256_HEXADECIMAL_DEL_CERTIFICADO_IDC
+    allowed-client-sha256: ${IIG_ALLOWED_CLIENT_SHA256} # FINGERPRINT_DEL_CLIENTE_IDC
   consumer-binding:
     issuer: "urn:medical-imaging-lab:iig:01"
     audience: "urn:medical-imaging-lab:ids:01"

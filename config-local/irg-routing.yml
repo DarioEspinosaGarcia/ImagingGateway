@@ -10,7 +10,7 @@ gateway:
     max-hops: 3
     allowed-origins: ""
   inbound:
-    allowed-client-sha256: 0afbb36a8213ebafcccc3196b992bb096143752bb4fbf326bf81836532156da6 #FINGERPRINT_REAL_DEL_IIG
+    allowed-client-sha256: ${IRG_ALLOWED_CLIENT_SHA256} # FINGERPRINT_DEL_CLIENTE_IIG
   routing:
     local-community-id: "1.2.3"
     communities: {}

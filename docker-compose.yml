@@ -2,6 +2,8 @@ services:
   xc-wado-initiating-gateway:
     build: .
     container_name: initiating-gateway
+    env_file:
+      - "C:/certs/gateways/access-control/iig.env"
     ports:
       - "8443:8443"    # HTTPS
     environment:
@@ -32,6 +34,8 @@ services:
   xc-wado-responding-gateway:
     build: .
     container_name: responding-gateway
+    env_file:
+      - "C:/certs/gateways/access-control/irg.env"
     ports:
       - "127.0.0.1:8444:8443"   # HTTPS
     environment:
