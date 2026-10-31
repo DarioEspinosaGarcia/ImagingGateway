@@ -1,5 +1,5 @@
 services:
-  xt-ehr-projectathon-initiating-gateway:
+  xc-wado-initiating-gateway:
     build: .
     container_name: initiating-gateway
     ports:
@@ -27,9 +27,9 @@ services:
       # Clave privada utilizada para firmar el IDC Binding
       - C:/certs/binding/iig-binding.key:/etc/imaginggateway/certs/iig-binding.key:ro
     networks:
-      - xt-ehr-projectathon-gateway-network
+      - imaging-gateway-network
 
-  xt-ehr-projectathon-responding-gateway:
+  xc-wado-responding-gateway:
     build: .
     container_name: responding-gateway
     ports:
@@ -48,11 +48,11 @@ services:
       - C:/certs/gateways/irg-server/irg-server.crt:/etc/imaginggateway/certs/irg-server.crt:ro
       - C:/certs/gateways/irg-server/irg-server.key:/etc/imaginggateway/certs/irg-server.key:ro
     networks:
-      - xt-ehr-projectathon-gateway-network
+      - imaging-gateway-network
       - dicom_proxy_network
 
 networks:
-  xt-ehr-projectathon-gateway-network:
+  imaging-gateway-network:
     driver: bridge
   dicom_proxy_network:
     external: true
