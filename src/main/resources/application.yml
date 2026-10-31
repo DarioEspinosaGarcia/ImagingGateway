@@ -14,4 +14,4 @@ gateway:
 
 logging:
   level:
-    eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway: INFO
+    org.medicalimaginglab.gateway: INFO
