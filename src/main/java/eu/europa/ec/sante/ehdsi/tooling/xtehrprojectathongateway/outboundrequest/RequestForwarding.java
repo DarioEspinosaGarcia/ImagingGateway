@@ -1,7 +1,10 @@
 package eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest;
 
 import jakarta.servlet.http.HttpServletRequest;
+
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
@@ -42,9 +45,7 @@ public final class RequestForwarding {
                             ? parameter.substring(0, separator)
                             : parameter;
 
-                    final String name = URLDecoder.decode(
-                            rawName, StandardCharsets.UTF_8
-                    );
+                    final String name = decodeParameterName(rawName);
 
                     return !name.equals("RetrieveURL");
                 })
@@ -52,4 +53,47 @@ public final class RequestForwarding {
 
         return result.isEmpty() ? null : result;
     }
+
+    public static void validateRetrieveUrlCardinality(
+        final String rawQuery
+    ) {
+        if (rawQuery == null || rawQuery.isBlank()) {
+            return;
+        }
+
+        long count = Arrays.stream(rawQuery.split("&", -1))
+                .map(parameter -> {
+                    int separator = parameter.indexOf('=');
+                    return separator >= 0
+                            ? parameter.substring(0, separator)
+                            : parameter;
+                })
+                .map(RequestForwarding::decodeParameterName)
+                .filter("RetrieveURL"::equals)
+                .count();
+
+        if (count > 1) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Duplicate RetrieveURL query parameter"
+            );
+        }
+    }
+
+
+    private static String decodeParameterName(String rawName) {
+    try {
+        return URLDecoder.decode(
+                rawName,
+                StandardCharsets.UTF_8
+        );
+    } catch (IllegalArgumentException ex) {
+        throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "Malformed query parameter name",
+                ex
+        );
+    }
+}
+
 }

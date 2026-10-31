@@ -6,7 +6,7 @@ import java.util.Optional;
 
 public record OutboundRequestContext(
         String homeCommunityId,
-        Optional<String> retrieveLocationUid,
+        String retrieveLocationUid,
         String studyUid,
         Optional<String> seriesUid,
         Optional<String> instanceUid,

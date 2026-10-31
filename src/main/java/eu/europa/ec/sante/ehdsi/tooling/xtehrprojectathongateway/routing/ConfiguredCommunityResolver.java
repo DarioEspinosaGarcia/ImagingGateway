@@ -49,8 +49,7 @@ public class ConfiguredCommunityResolver implements CommunityResolver {
                 || uri.getRawUserInfo() != null
                 || uri.getRawQuery() != null
                 || uri.getRawFragment() != null
-                || (!"http".equalsIgnoreCase(uri.getScheme())
-                    && !"https".equalsIgnoreCase(uri.getScheme()))) {
+                || !"https".equalsIgnoreCase(uri.getScheme())) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_GATEWAY,
                     "Invalid configured community endpoint"

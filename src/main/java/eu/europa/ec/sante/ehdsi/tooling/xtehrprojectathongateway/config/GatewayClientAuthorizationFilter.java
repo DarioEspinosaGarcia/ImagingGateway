@@ -32,16 +32,9 @@ public class GatewayClientAuthorizationFilter extends OncePerRequestFilter {
     private final Set<String> allowedFingerprints;
 
     public GatewayClientAuthorizationFilter(
-            @Value("${gateway.mode:initiating}") String gatewayMode,
+            GatewayMode gatewayMode,
             @Value("${gateway.inbound.allowed-client-sha256:}") String allowed
     ) {
-        final String mode = gatewayMode.trim().toLowerCase(Locale.ROOT);
-
-        if (!mode.equals("initiating") && !mode.equals("responding")) {
-            throw new IllegalStateException(
-                    "Unsupported gateway mode: " + gatewayMode
-            );
-        }
 
         allowedFingerprints = Arrays.stream(allowed.split(","))
                 .map(String::trim)

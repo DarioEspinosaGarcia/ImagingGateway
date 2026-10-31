@@ -2,12 +2,9 @@ package eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundreques
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.security.ConsumerBindingSigner;
 import org.springframework.http.HttpHeaders;
 
-import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.OutboundRequestContext;
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.routing.CommunityResolver;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
-import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.util.UriComponentsBuilder;
 import org.springframework.web.util.UriUtils;
 
@@ -41,11 +38,7 @@ public class InitiatingGatewayOutboundRequestBuilder
         final URI gatewayEndpoint =
                 communityResolver.resolve(context.homeCommunityId());
 
-        final String locationUid = context.retrieveLocationUid()
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "RetrieveLocationUID is required"
-                ));
+        final String locationUid = context.retrieveLocationUid();
 
         final UriComponentsBuilder builder =
                 UriComponentsBuilder.fromUri(gatewayEndpoint)

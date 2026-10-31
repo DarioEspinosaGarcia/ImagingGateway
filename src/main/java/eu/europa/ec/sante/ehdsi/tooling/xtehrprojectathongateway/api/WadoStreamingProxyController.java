@@ -6,6 +6,7 @@ import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.OutboundRequestBuilder;
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.PreparedRequest;
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.OutboundRequestContext;
+import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.RequestForwarding;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -15,7 +16,11 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
@@ -69,7 +74,7 @@ public class WadoStreamingProxyController {
     })
     public ResponseEntity<StreamingResponseBody> stream(
             @PathVariable final String homeCommunityId,
-            @PathVariable final Optional<String> retrieveLocationUid,
+            @PathVariable final String retrieveLocationUid,
             @PathVariable final String studyUid,
             @PathVariable final Optional<String> seriesUid,
             @PathVariable final Optional<String> instanceUid,
@@ -77,6 +82,10 @@ public class WadoStreamingProxyController {
                 final Optional<String> retrieveUrl,
             final HttpServletRequest request
     ) {
+
+        RequestForwarding.validateRetrieveUrlCardinality(
+                request.getQueryString()
+        );
 
         // 1. Build the outbound XC-WADO request context.
         final OutboundRequestContext context =

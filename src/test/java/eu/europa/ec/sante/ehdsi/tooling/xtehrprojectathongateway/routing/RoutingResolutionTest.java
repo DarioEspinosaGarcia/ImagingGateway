@@ -33,7 +33,7 @@ class RoutingResolutionTest {
     private RoutingProperties properties() {
         return new RoutingProperties(
                 HOME,
-                Map.of(HOME, "http://responding-gateway:8080/wado-rs"),
+                Map.of(HOME, "https://responding-gateway:8443/wado-rs"),
                 Map.of(
                         LOCATION,
                         new RoutingProperties.Location(HOME, SOURCE)
@@ -59,7 +59,7 @@ class RoutingResolutionTest {
     ) {
         return new OutboundRequestContext(
                 HOME,
-                Optional.of(LOCATION),
+                LOCATION,
                 STUDY,
                 Optional.empty(),
                 Optional.empty(),
@@ -177,7 +177,7 @@ class RoutingResolutionTest {
 
         var context = new OutboundRequestContext(
                 HOME,
-                Optional.of(LOCATION),
+                LOCATION,
                 STUDY,
                 Optional.empty(),
                 Optional.empty(),
@@ -188,7 +188,7 @@ class RoutingResolutionTest {
         var result = builder.build(context);
 
         assertEquals(
-                "http://responding-gateway:8080/wado-rs"
+                "https://responding-gateway:8443/wado-rs"
                 + "/homeCommunityId/" + HOME
                 + "/RetrieveLocationUID/" + LOCATION
                 + "/studies/" + STUDY

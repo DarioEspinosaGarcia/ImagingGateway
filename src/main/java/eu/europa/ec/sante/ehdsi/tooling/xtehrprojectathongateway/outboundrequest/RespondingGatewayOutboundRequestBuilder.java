@@ -2,7 +2,6 @@ package eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundreques
 
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.security.ConsumerBindingSigner;
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.config.UpstreamAuthProperties;
-import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.outboundrequest.OutboundRequestContext;
 import eu.europa.ec.sante.ehdsi.tooling.xtehrprojectathongateway.routing.RetrievalLocationResolver;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -40,11 +39,7 @@ public class RespondingGatewayOutboundRequestBuilder
     public PreparedRequest build(
             final OutboundRequestContext context
     ) {
-        final String locationUid = context.retrieveLocationUid()
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.BAD_REQUEST,
-                        "RetrieveLocationUID is required"
-                ));
+        final String locationUid = context.retrieveLocationUid();
 
         final URI sourceEndpoint = locationResolver.resolve(
                 context.homeCommunityId(),

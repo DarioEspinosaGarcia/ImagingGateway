@@ -1,38 +1,57 @@
-### Java Spring template project
+# ImagingGateway
 
-This project is based on a GitLab [Project Template](https://docs.gitlab.com/ee/gitlab-basics/create-project.html).
+## 1. Overview
+Descripción de la PoC y su relación con XC-WADO.
 
-Improvements can be proposed in the [original project](https://gitlab.com/gitlab-org/project-templates/spring).
+## 2. Architecture
+IDC -> IIG -> IRG -> DICOM Proxy -> PACS/VNA
 
-### CI/CD with Auto DevOps
+## 3. Supported transactions
+- RAD-160: XC-WADO Retrieve
+- RAD-107: WADO-RS Retrieve
+- RAD-1XY: Redirected Gateway Bypass Retrieve
 
-This template is compatible with [Auto DevOps](https://docs.gitlab.com/ee/topics/autodevops/).
+## 4. Retrieval workflows
+- Conventional retrieval
+- Type A addressing
+- Type B addressing
+- Conventional HTTP redirects
+- Gateway Bypass
 
-If Auto DevOps is not already enabled for this project, you can [turn it on](https://docs.gitlab.com/ee/topics/autodevops/#enabling-auto-devops) in the project settings.
+## 5. Security architecture
+- Incoming mTLS at IIG
+- Incoming mTLS at IRG
+- Outbound mTLS
+- IDC Binding assertion
+- Certificate fingerprint allowlists
+- Redirect validation
 
-### How to create the certificates
+## 6. Certificate management
+- External certificates
+- Expected certificate locations
+- Trusted CAs
+- Certificate rotation
 
-```bash
-keytool -genkeypair \
--alias gateway \
--keyalg RSA -keysize 2048 \
--storetype PKCS12 \
--keystore src/main/resources/gateway-keystore.p12 \
--storepass changeit \
--validity 365 \
--dname "CN=localhost"
-```
+## 7. Configuration
+- application.yml
+- iig-routing.yml
+- irg-routing.yml
+- docker-compose.yml
 
-```bash
-keytool -exportcert -alias gateway \
--keystore src/main/resources/gateway-keystore.p12 \
--storepass changeit -file src/main/resources/gateway.cer
-```
+## 8. Deployment
+- Prerequisites
+- Docker networks
+- Container startup
+- Log verification
 
-```bash
-# Import into a truststore
-keytool -importcert -alias gateway \
--keystore src/main/resources/gateway-truststore.p12 \
--storetype PKCS12 -storepass changeit \
--file src/main/resources/gateway.cer -noprompt
-```
+## 9. Testing
+- Unit tests
+- Type A regression
+- Type B regression
+- D4-REG-03
+
+## 10. Limitations and future work
+- PoC scope
+- CP-575 work in progress
+- Security and audit limitations
+- Security and audit limitations
