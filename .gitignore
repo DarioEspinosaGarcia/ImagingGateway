@@ -10,11 +10,6 @@
 .springBeans
 .sts4-cache
 
-### IntelliJ IDEA ###
-.idea
-*.iws
-*.iml
-*.ipr
 
 ### NetBeans ###
 /nbproject/private/
@@ -23,3 +18,41 @@
 /dist/
 /nbdist/
 /.nb-gradle/
+
+
+
+# ============================================================
+# Local environment configuration
+# ============================================================
+.env
+.env.*
+!.env.example
+
+# ============================================================
+# Certificates, private keys and keystores
+# ============================================================
+**/certs/
+**/secrets/
+
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.truststore
+*.p8
+*.pk8
+
+# Certificate files used by the local test environment
+*.crt
+*.cer
+
+# ============================================================
+# Credentials and local password files
+# ============================================================
+*.pass
+*.password
+
+id_rsa
+id_ed25519
