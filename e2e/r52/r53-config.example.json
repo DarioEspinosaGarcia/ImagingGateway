@@ -1,0 +1,4 @@
+{
+  "alternate_idc_client_cert_pem": "/certs/idc/r53-alt/idc-r53-alt.crt",
+  "alternate_idc_client_key_pem": "/certs/idc/r53-alt/idc-r53-alt.key"
+}
