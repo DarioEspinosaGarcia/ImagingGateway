@@ -5,7 +5,6 @@ services:
   xc-wado-initiating-gateway:
     build: .
     container_name: initiating-gateway
-
     env_file:
       - "${CERTS_ROOT:?CERTS_ROOT is required}/gateways/access-control/iig.env"
 
