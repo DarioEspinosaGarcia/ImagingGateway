@@ -1,0 +1,27 @@
+name: imaginggateway-r52-tests
+
+services:
+  test-runner:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: "no"
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - "${CERTS_ROOT:?CERTS_ROOT is required}:/certs:ro"
+      - "${R52_CONFIG_FILE:?R52_CONFIG_FILE is required}:/run/r52-config.json:ro"
+      - "${R52_IDC_KEY_PASSWORD_HOST_FILE:?R52_IDC_KEY_PASSWORD_HOST_FILE is required}:/run/secrets/idc-key-passphrase:ro"
+    environment:
+      R52_CONFIG_FILE: /run/r52-config.json
+      R52_IDC_KEY_PASSWORD_FILE: /run/secrets/idc-key-passphrase
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTEST_DISABLE_PLUGIN_AUTOLOAD: "1"
+    networks:
+      - gateway-control
+
+networks:
+  gateway-control:
+    external: true
+    name: "${GATEWAY_CONTROL_NETWORK:?GATEWAY_CONTROL_NETWORK is required}"

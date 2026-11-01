@@ -1,0 +1,15 @@
+{
+  "iig_base_url": "https://initiating-gateway:8443",
+  "download_origin": "https://download.medical-imaging-lab-es.com",
+  "iig_ca_pem": "/certs/gateways/ca/gateway-root-ca.crt",
+  "download_ca_pem": "/certs/server/lab-root-ca.crt",
+  "idc_client_cert_pem": "/certs/REPLACE_WITH_YOUR_IDC_CLIENT_CERT.crt",
+  "idc_client_key_pem": "/certs/REPLACE_WITH_YOUR_IDC_PRIVATE_KEY.key",
+  "home_community_id": "1.2.3",
+  "retrieve_location_uid": "1.2.840.9.10.11.12",
+  "study_uid": "1.2.276.0.7230010.3.1.2.4087122745.11320.1706773134.3936",
+  "series_uid": "1.2.276.0.7230010.3.1.3.4087122745.11320.1706773134.3937",
+  "retrieve_url": "https://dicom-proxy.medical-imaging-lab-es.com:8445/dicomweb",
+  "grant_ttl_seconds": 60,
+  "min_dicom_bytes": 1024
+}
