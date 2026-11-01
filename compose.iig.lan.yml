@@ -1,0 +1,8 @@
+
+# LAN deployment configuration for the Initiating Imaging Gateway.
+# Environment-specific values are supplied through host.env.
+
+services:
+  xc-wado-initiating-gateway:
+    extra_hosts:
+      - "${IRG_LAN_HOSTNAME:?IRG_LAN_HOSTNAME is required}=${IRG_LAN_IP:?IRG_LAN_IP is required}"
