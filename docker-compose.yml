@@ -3,31 +3,32 @@ services:
     build: .
     container_name: initiating-gateway
     env_file:
-      - "C:/certs/gateways/access-control/iig.env"
+      - "${CERTS_ROOT:?CERTS_ROOT is required}/gateways/access-control/iig.env"
     ports:
-      - "8443:8443"    # HTTPS
+      - "${IIG_BIND_ADDRESS:?IIG_BIND_ADDRESS is required}:${IIG_HOST_PORT:?IIG_HOST_PORT is required}:8443"
     environment:
       JAVA_TOOL_OPTIONS: >-
         -Dgateway.mode=initiating
         -Xmx512m
-      SPRING_CONFIG_IMPORT: "file:/etc/imaginggateway/routing.yml"
+      SPRING_CONFIG_IMPORT: "file:/etc/imaginggateway/routing.yml"    
     volumes:
+      # IIG routing configuration (versioned in Git)
       - ./config-local/iig-routing.yml:/etc/imaginggateway/routing.yml:ro
 
-      # Certificado servidor HTTPS del IIG
-      - C:/certs/gateways/iig-server/iig-server.crt:/etc/imaginggateway/certs/iig-server.crt:ro
-      - C:/certs/gateways/iig-server/iig-server.key:/etc/imaginggateway/certs/iig-server.key:ro
+      # IIG HTTPS server certificate and private key
+      - "${CERTS_ROOT:?CERTS_ROOT is required}/gateways/iig-server/iig-server.crt:/etc/imaginggateway/certs/iig-server.crt:ro"
+      - "${CERTS_ROOT:?CERTS_ROOT is required}/gateways/iig-server/iig-server.key:/etc/imaginggateway/certs/iig-server.key:ro"
 
-      # CA de confianza para los certificados de los IDC entrantes
-      - C:/certs/idc/ca/idc-root-ca.crt:/etc/imaginggateway/certs/idc-root-ca.crt:ro
+      # Trusted CA for incoming IDC certificates
+      - "${CERTS_ROOT:?CERTS_ROOT is required}/idc/ca/idc-root-ca.crt:/etc/imaginggateway/certs/idc-root-ca.crt:ro"
 
-      # Certificado cliente saliente IIG -> IRG
-      - C:/certs/gateways/ca/gateway-root-ca.crt:/etc/imaginggateway/certs/gateway-root-ca.crt:ro
-      - C:/certs/gateways/iig/iig.p12:/etc/imaginggateway/certs/iig.p12:ro
-      - C:/certs/gateways/iig/iig.pass:/etc/imaginggateway/certs/iig.pass:ro
+      # IIG outbound mTLS credentials
+      - "${CERTS_ROOT:?CERTS_ROOT is required}/gateways/ca/gateway-root-ca.crt:/etc/imaginggateway/certs/gateway-root-ca.crt:ro"
+      - "${CERTS_ROOT:?CERTS_ROOT is required}/gateways/iig/iig.p12:/etc/imaginggateway/certs/iig.p12:ro"
+      - "${CERTS_ROOT:?CERTS_ROOT is required}/gateways/iig/iig.pass:/etc/imaginggateway/certs/iig.pass:ro"
 
-      # Clave privada utilizada para firmar el IDC Binding
-      - C:/certs/binding/iig-binding.key:/etc/imaginggateway/certs/iig-binding.key:ro
+      # RSA private key used to sign IDC Binding assertions
+      - "${CERTS_ROOT:?CERTS_ROOT is required}/binding/iig-binding.key:/etc/imaginggateway/certs/iig-binding.key:ro"
     networks:
       - imaging-gateway-network
 
@@ -35,22 +36,33 @@ services:
     build: .
     container_name: responding-gateway
     env_file:
-      - "C:/certs/gateways/access-control/irg.env"
+      - "${CERTS_ROOT:?CERTS_ROOT is required}/gateways/access-control/irg.env"
     ports:
-      - "127.0.0.1:8444:8443"   # HTTPS
+      - "${IRG_BIND_ADDRESS:?IRG_BIND_ADDRESS is required}:${IRG_HOST_PORT:?IRG_HOST_PORT is required}:8443"
     environment:
       JAVA_TOOL_OPTIONS: >-
         -Dgateway.mode=responding
         -Xmx512m
       SPRING_CONFIG_IMPORT: "file:/etc/imaginggateway/routing.yml"
+    
     volumes:
+      # IRG routing configuration (versioned in Git)
       - ./config-local/irg-routing.yml:/etc/imaginggateway/routing.yml:ro
-      - C:/certs/server/lab-root-ca.crt:/etc/imaginggateway/certs/lab-root-ca.crt:ro
-      - C:/certs/gateways/irg/irg.p12:/etc/imaginggateway/certs/irg.p12:ro
-      - C:/certs/gateways/irg/irg.pass:/etc/imaginggateway/certs/irg.pass:ro
-      - C:/certs/gateways/ca/gateway-root-ca.crt:/etc/imaginggateway/certs/gateway-root-ca.crt:ro
-      - C:/certs/gateways/irg-server/irg-server.crt:/etc/imaginggateway/certs/irg-server.crt:ro
-      - C:/certs/gateways/irg-server/irg-server.key:/etc/imaginggateway/certs/irg-server.key:ro
+
+      # Trusted CA for outbound communication with DICOM Proxy
+      - "${CERTS_ROOT:?CERTS_ROOT is required}/server/lab-root-ca.crt:/etc/imaginggateway/certs/lab-root-ca.crt:ro"
+
+      # IRG outbound mTLS credentials
+      - "${CERTS_ROOT:?CERTS_ROOT is required}/gateways/irg/irg.p12:/etc/imaginggateway/certs/irg.p12:ro"
+      - "${CERTS_ROOT:?CERTS_ROOT is required}/gateways/irg/irg.pass:/etc/imaginggateway/certs/irg.pass:ro"
+
+      # Trusted CA for incoming IIG certificates
+      - "${CERTS_ROOT:?CERTS_ROOT is required}/gateways/ca/gateway-root-ca.crt:/etc/imaginggateway/certs/gateway-root-ca.crt:ro"
+
+      # IRG HTTPS server certificate and private key
+      - "${CERTS_ROOT:?CERTS_ROOT is required}/gateways/irg-server/irg-server.crt:/etc/imaginggateway/certs/irg-server.crt:ro"
+      - "${CERTS_ROOT:?CERTS_ROOT is required}/gateways/irg-server/irg-server.key:/etc/imaginggateway/certs/irg-server.key:ro"
+
     networks:
       - imaging-gateway-network
       - dicom_proxy_network
