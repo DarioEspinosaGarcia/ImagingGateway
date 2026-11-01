@@ -30,7 +30,18 @@ The same JAR runs as either gateway:
 | IIG | `xc-wado-initiating-gateway` | `initiating-gateway` | `8443:8443` | Resolves target community, issues IDC Binding, forwards XC-WADO |
 | IRG | `xc-wado-responding-gateway` | `responding-gateway` | `127.0.0.1:8444:8443` | Resolves retrieval location, constructs WADO-RS, applies redirect policy |
 
-The IIG and IRG share the Compose-managed `imaging-gateway-network`. The IRG is **also** connected to an externally managed `dicom_proxy_network`. The external DICOM Proxy, authorization service, download endpoint, and imaging backend are **not** included in this repository.
+
+The repository supports both a combined Docker Compose deployment and independent role-specific deployments.
+
+- `docker-compose.yml` is the default entry point and combines both gateway services using Docker Compose `extends`.
+- `compose.iig.yml` runs only the Initiating Imaging Gateway.
+- `compose.irg.yml` runs only the Responding Imaging Gateway.
+
+In the current single-host laboratory, both gateways use the externally managed `imaging-gateway-control-net` network. The IRG is additionally connected to `dicom_proxy_network`.
+
+When the gateways are deployed on separate hosts, the IIG-to-IRG connection must use a network-reachable HTTPS endpoint with valid certificate hostname verification. Docker bridge networking is not shared between physical hosts.
+
+The DICOM Proxy, authorization service, download endpoint, and imaging backend are maintained outside this repository.
 
 The PoC maps its flows to these IHE/DICOM concepts:
 
@@ -155,7 +166,20 @@ The IRG currently checks the binding header's basic format and forwards it downs
 
 ## 5. Prerequisites
 
-The checked-in Compose configuration targets a **Windows host with Docker Desktop**, with the repository at a working directory such as `C:\ImagingGateway` and external PKI material under `C:\certs`.
+
+The reference deployment targets Windows with Docker Desktop. Host-specific configuration is stored outside the Git repository.
+
+Recommended local layout:
+
+- `C:\ImagingGateway` - Git repository, source code, Dockerfile and Compose files.
+- `C:\deploy\ImagingGateway\host.env` - Host-specific deployment configuration.
+- `C:\certs` - External certificates, private keys, keystores and inbound certificate allowlists.
+
+The `host.env` file defines the certificate root, published ports, bind addresses, gateway routing endpoints and the shared Docker network name.
+
+The role-specific Compose files require only their own certificate and environment configuration, together with the external Docker networks used by that role.
+
+For a combined single-host deployment, both `imaging-gateway-control-net` and `dicom_proxy_network` must exist. The latter is provided by the separate DICOM Proxy infrastructure.
 
 Required components:
 
@@ -194,7 +218,10 @@ The checked-in routing files are deliberately retained in Git because they docum
 | `src/main/resources/application.yml` | Port `8443`, baseline TLS settings, default mode and logging |
 | `config-local/iig-routing.yml` | IIG inbound TLS, IDC allowlist placeholder, signing key, community resolution, outbound mTLS |
 | `config-local/irg-routing.yml` | IRG inbound TLS, IIG allowlist placeholder, location resolution, outbound mTLS |
-| `docker-compose.yml` | IIG/IRG services, host ports, environment files, read-only mounts and networks |
+| `docker-compose.yml` | Default combined IIG + IRG deployment using `extends` |
+| `compose.iig.yml` | Independent IIG service definition, mTLS mounts and environment |
+| `compose.irg.yml` | Independent IRG service definition, mTLS mounts and DICOM Proxy network |
+| `C:\deploy\ImagingGateway\host.env` | External host-specific ports, paths, endpoints and network configuration; not versioned in Git |
 | `Dockerfile` | Maven build stage and Java 21 runtime image |
 | `.dockerignore` | Restricts Docker build context to `pom.xml`, `src/`, and Dockerfile |
 
@@ -215,47 +242,162 @@ Selected properties:
 
 The configured gateway routing is registry-based. `RetrieveURL` cannot override a registered source endpoint merely by appearing in a request.
 
+
 ## 7. Build and deployment
 
-From PowerShell in the repository root:
+### 7.1. Compose deployment models
+
+Three Compose files are available:
+
+| File | Project | Services |
+| --- | --- | --- |
+| `docker-compose.yml` | `imaginggateway` | IIG + IRG |
+| `compose.iig.yml` | `imaginggateway-iig` | IIG |
+| `compose.irg.yml` | `imaginggateway-irg` | IRG |
+
+The default Compose file reuses the role-specific service definitions through `extends`. Gateway configuration is maintained in the role-specific files to avoid duplication.
+
+Do not start the combined project and independent projects simultaneously on the same Docker Engine: the services use fixed container names and published ports.
+
+### 7.2. Load external deployment configuration
+
+From PowerShell:
 
 ```powershell
 cd C:\ImagingGateway
 
-# Ensure the external network already exists; do not recreate the proxy stack here.
-docker network inspect dicom_proxy_network --format '{{.Name}}'
+$env:COMPOSE_ENV_FILES = "C:\deploy\ImagingGateway\host.env"
 
-# Validate YAML and external env-file availability without printing their contents.
 docker compose config --quiet
-
-# Build and start the two gateway services.
-docker compose up -d --build
-
-docker compose ps
-docker logs --tail 100 initiating-gateway
-docker logs --tail 100 responding-gateway
 ```
 
-Expected containers are `initiating-gateway` and `responding-gateway`; the IIG publishes host port `8443`, and the IRG is bound to host loopback `8444`. Internally, both use TLS port `8443`.
-
-The Dockerfile runs `mvn package -DskipTests` during image build; **this does not execute the test suite**. Run `mvn verify` separately before releasing a change.
-
-### Verify Docker network membership
+Alternatively, supply the file explicitly:
 
 ```powershell
-docker inspect initiating-gateway --format '{{json .NetworkSettings.Networks}}'
-docker inspect responding-gateway --format '{{json .NetworkSettings.Networks}}'
+docker compose --env-file `
+    "C:\deploy\ImagingGateway\host.env" `
+    config --quiet
+```
+
+### 7.3. Prepare external networks
+
+The combined single-host deployment requires two external Docker networks:
+
+```powershell
+docker network inspect imaging-gateway-control-net
+docker network inspect dicom_proxy_network
+```
+
+If the control network does not exist, create it:
+
+```powershell
+docker network create `
+    --driver bridge `
+    imaging-gateway-control-net
+```
+
+The `dicom_proxy_network` network is managed by the external DICOM Proxy stack and must not be replaced or deleted by this project.
+
+### 7.4. Combined deployment
+
+Start both gateways:
+
+```powershell
+docker compose up -d --build
+docker compose ps
+```
+
+Start only the IIG service:
+
+```powershell
+docker compose up -d xc-wado-initiating-gateway
+```
+
+Start only the IRG service:
+
+```powershell
+docker compose up -d xc-wado-responding-gateway
+```
+
+Selecting one service does not stop other already-running services.
+
+The combined deployment uses the Compose project name `imaginggateway`.
+
+### 7.5. Independent role-specific deployments
+
+Start only the IIG:
+
+```powershell
+docker compose -f .\compose.iig.yml up -d --build
+```
+
+Start only the IRG:
+
+```powershell
+docker compose -f .\compose.irg.yml up -d --build
+```
+
+Inspect each project independently:
+
+```powershell
+docker compose -f .\compose.iig.yml ps
+docker compose -f .\compose.irg.yml ps
+```
+
+Stop each project independently:
+
+```powershell
+docker compose -f .\compose.iig.yml down
+docker compose -f .\compose.irg.yml down
+```
+
+In a single-host laboratory, both role-specific deployments share the external `imaging-gateway-control-net`. Only the IRG connects to `dicom_proxy_network`.
+
+### 7.6. Verify networking
+
+```powershell
+docker network inspect imaging-gateway-control-net `
+    --format '{{range .Containers}}{{.Name}} {{end}}'
 
 docker network inspect dicom_proxy_network `
     --format '{{range .Containers}}{{.Name}} {{end}}'
+```
 
+Verify the IRG Docker DNS alias:
+
+```powershell
 docker run --rm `
-    --network imaginggateway_imaging-gateway-network `
+    --network imaging-gateway-control-net `
     busybox:1.36 `
     nslookup responding-gateway
 ```
 
-Both gateways should share the Compose-managed `imaging-gateway-network`; the IRG should also be attached to `dicom_proxy_network`. The actual Docker network name may have a different project prefix depending on the Compose project name. The `responding-gateway` DNS alias, **not a hard-coded container IP address**, is used for IIG routing.
+The IRG must resolve by hostname. Container IP addresses must not be hard-coded.
+
+### 7.7. Verify logs
+
+```powershell
+docker logs --tail 100 initiating-gateway
+docker logs --tail 100 responding-gateway
+```
+
+For functional validation, run the established XC-WADO Type A, Type B, conventional redirect and experimental Gateway Bypass scenarios.
+
+The Dockerfile builds the Java 21 application with `mvn package -DskipTests`. This does not execute the complete test suite. Run `mvn verify` separately before releasing changes.
+
+### 7.8. Multi-host deployment considerations
+
+For deployments where the IIG and IRG run on different physical hosts:
+
+- Deploy the role-specific Compose files on their respective hosts.
+- Configure `IRG_BASE_URL` with a reachable HTTPS hostname and port.
+- Ensure the IRG server certificate contains the correct DNS name or IP address in its SAN.
+- Restrict the exposed IRG port using host firewall rules.
+- Maintain the existing outbound and inbound mTLS trust relationships.
+- Ensure the IDC can reach the protected public download endpoint for experimental Gateway Bypass retrieval.
+- Do not assume that a Docker bridge network spans multiple physical hosts.
+
+The transition to physically distributed hosts is planned for R4.3 and is not validated by the current single-host deployment.
 
 ## 8. Tests and validation
 
@@ -324,7 +466,7 @@ src/test/java/org/medicalimaginglab/gateway/
 - **Trust:** certificates and fingerprints are explicitly configured for the lab; there is no general-purpose cross-border PKI discovery or trust-governance implementation here.
 - **Audit:** application log lines are not a complete, correlated IHE ATNA audit trail across RAD-160, RAD-107, and the redirected transaction.
 - **Tests:** unit/context coverage exists; automated cross-container mTLS and end-to-end retrieval/regression tests remain to be added.
-- **Deployment:** Compose references Windows-specific host paths and a separately managed external network; adapt these in other environments.
+- **Deployment:** Role-specific Compose projects and externalized infrastructure parameters support future multi-host deployment. Cross-host connectivity, DNS, certificate SAN validation, firewall configuration and end-to-end mTLS between physical hosts must still be validated.
 - **Operational hardening:** further work is required for secret lifecycle, certificate rotation, incident handling, observability, and production service controls.
 
 ## 11. References and license
