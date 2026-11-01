@@ -17,7 +17,7 @@ gateway:
     locations:
       "[1.2.840.9.10.11.12]":
         home-community-id: "1.2.3"
-        endpoint: "https://dicom-proxy.medical-imaging-lab-es.com:8445/dicomweb"
+        endpoint: "${IDS_BASE_URL}"
   outbound:
     tls:
       ca-certificate: /etc/imaginggateway/certs/lab-root-ca.crt

@@ -17,7 +17,7 @@ gateway:
     private-key-file: "/etc/imaginggateway/certs/iig-binding.key"
   routing:
     communities:
-      "[1.2.3]": "https://responding-gateway:8443/wado-rs"
+      "[1.2.3]": "${IRG_BASE_URL}"
     locations: {}
   outbound:
     tls:

@@ -10,7 +10,8 @@ services:
       JAVA_TOOL_OPTIONS: >-
         -Dgateway.mode=initiating
         -Xmx512m
-      SPRING_CONFIG_IMPORT: "file:/etc/imaginggateway/routing.yml"    
+      SPRING_CONFIG_IMPORT: "file:/etc/imaginggateway/routing.yml"   
+      IRG_BASE_URL: "${IRG_BASE_URL:?IRG_BASE_URL is required}"      
     volumes:
       # IIG routing configuration (versioned in Git)
       - ./config-local/iig-routing.yml:/etc/imaginggateway/routing.yml:ro
@@ -44,7 +45,7 @@ services:
         -Dgateway.mode=responding
         -Xmx512m
       SPRING_CONFIG_IMPORT: "file:/etc/imaginggateway/routing.yml"
-    
+      IDS_BASE_URL: "${IDS_BASE_URL:?IDS_BASE_URL is required}"
     volumes:
       # IRG routing configuration (versioned in Git)
       - ./config-local/irg-routing.yml:/etc/imaginggateway/routing.yml:ro
