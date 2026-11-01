@@ -440,6 +440,14 @@ For complete local regression, separately exercise the deployed environment with
 - An authorized experimental Gateway Bypass `307` propagated, with downstream grant redemption checked in the external proxy environment.
 - Unauthorized or absent inbound certificates rejected at the TLS/filter boundary.
 
+| Test | Observed result | Status |
+| --- | --- | --- |
+| SEC-04: Missing grant reference | HTTP 401 `grant_required` | Passed |
+| SEC-05: Grant replay | HTTP 409 `grant_already_consumed` | Passed |
+| SEC-06: Expired grant | HTTP 410 `grant_expired` | Passed |
+| SEC-07: Different IDC certificate | HTTP 403 `idc_certificate_mismatch` | Passed |
+| SEC-08: Modified DICOM resource | HTTP 403 `request_context_mismatch` | Passed |
+
 Existing local scenarios such as **D4-REG-03** are executed against the broader lab stack; their Postman collections/scripts and external services are **not bundled in this repository**. No automated end-to-end conformance result is claimed.
 
 ## 9. Source code layout
