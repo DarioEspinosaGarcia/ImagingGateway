@@ -1,0 +1,49 @@
+
+name: imaginggateway-iig
+
+services:
+  xc-wado-initiating-gateway:
+    build: .
+    container_name: initiating-gateway
+
+    env_file:
+      - "${CERTS_ROOT:?CERTS_ROOT is required}/gateways/access-control/iig.env"
+
+    ports:
+      - "${IIG_BIND_ADDRESS:?IIG_BIND_ADDRESS is required}:${IIG_HOST_PORT:?IIG_HOST_PORT is required}:8443"
+
+    environment:
+      JAVA_TOOL_OPTIONS: >-
+        -Dgateway.mode=initiating
+        -Xmx512m
+
+      SPRING_CONFIG_IMPORT: "file:/etc/imaginggateway/routing.yml"
+
+      IRG_BASE_URL: "${IRG_BASE_URL:?IRG_BASE_URL is required}"
+
+    volumes:
+      # IIG routing configuration
+      - ./config-local/iig-routing.yml:/etc/imaginggateway/routing.yml:ro
+
+      # Incoming HTTPS server certificate
+      - "${CERTS_ROOT:?CERTS_ROOT is required}/gateways/iig-server/iig-server.crt:/etc/imaginggateway/certs/iig-server.crt:ro"
+      - "${CERTS_ROOT:?CERTS_ROOT is required}/gateways/iig-server/iig-server.key:/etc/imaginggateway/certs/iig-server.key:ro"
+
+      # Trusted IDC certificate authority
+      - "${CERTS_ROOT:?CERTS_ROOT is required}/idc/ca/idc-root-ca.crt:/etc/imaginggateway/certs/idc-root-ca.crt:ro"
+
+      # Outbound mTLS IIG -> IRG
+      - "${CERTS_ROOT:?CERTS_ROOT is required}/gateways/ca/gateway-root-ca.crt:/etc/imaginggateway/certs/gateway-root-ca.crt:ro"
+      - "${CERTS_ROOT:?CERTS_ROOT is required}/gateways/iig/iig.p12:/etc/imaginggateway/certs/iig.p12:ro"
+      - "${CERTS_ROOT:?CERTS_ROOT is required}/gateways/iig/iig.pass:/etc/imaginggateway/certs/iig.pass:ro"
+
+      # IDC Binding signing key
+      - "${CERTS_ROOT:?CERTS_ROOT is required}/binding/iig-binding.key:/etc/imaginggateway/certs/iig-binding.key:ro"
+
+    networks:
+      - gateway-control
+
+networks:
+  gateway-control:
+    external: true
+    name: "${GATEWAY_CONTROL_NETWORK:?GATEWAY_CONTROL_NETWORK is required}"

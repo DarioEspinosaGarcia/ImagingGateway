@@ -1,0 +1,56 @@
+
+name: imaginggateway-irg
+
+services:
+  xc-wado-responding-gateway:
+    build: .
+    container_name: responding-gateway
+
+    env_file:
+      - "${CERTS_ROOT:?CERTS_ROOT is required}/gateways/access-control/irg.env"
+
+    ports:
+      - "${IRG_BIND_ADDRESS:?IRG_BIND_ADDRESS is required}:${IRG_HOST_PORT:?IRG_HOST_PORT is required}:8443"
+
+    environment:
+      JAVA_TOOL_OPTIONS: >-
+        -Dgateway.mode=responding
+        -Xmx512m
+
+      SPRING_CONFIG_IMPORT: "file:/etc/imaginggateway/routing.yml"
+
+      IDS_BASE_URL: "${IDS_BASE_URL:?IDS_BASE_URL is required}"
+
+    volumes:
+      # IRG routing configuration
+      - ./config-local/irg-routing.yml:/etc/imaginggateway/routing.yml:ro
+
+      # Trusted DICOM Proxy CA
+      - "${CERTS_ROOT:?CERTS_ROOT is required}/server/lab-root-ca.crt:/etc/imaginggateway/certs/lab-root-ca.crt:ro"
+
+      # Outbound mTLS IRG -> DICOM Proxy
+      - "${CERTS_ROOT:?CERTS_ROOT is required}/gateways/irg/irg.p12:/etc/imaginggateway/certs/irg.p12:ro"
+      - "${CERTS_ROOT:?CERTS_ROOT is required}/gateways/irg/irg.pass:/etc/imaginggateway/certs/irg.pass:ro"
+
+      # Trusted IIG certificate authority
+      - "${CERTS_ROOT:?CERTS_ROOT is required}/gateways/ca/gateway-root-ca.crt:/etc/imaginggateway/certs/gateway-root-ca.crt:ro"
+
+      # Incoming HTTPS server certificate
+      - "${CERTS_ROOT:?CERTS_ROOT is required}/gateways/irg-server/irg-server.crt:/etc/imaginggateway/certs/irg-server.crt:ro"
+      - "${CERTS_ROOT:?CERTS_ROOT is required}/gateways/irg-server/irg-server.key:/etc/imaginggateway/certs/irg-server.key:ro"
+
+    networks:
+      gateway-control:
+        aliases:
+          - responding-gateway
+
+      dicom_proxy_network: {}
+
+networks:
+  gateway-control:
+    external: true
+    name: "${GATEWAY_CONTROL_NETWORK:?GATEWAY_CONTROL_NETWORK is required}"
+
+  dicom_proxy_network:
+    external: true
+    name: dicom_proxy_network
